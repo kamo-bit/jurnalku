@@ -217,7 +217,6 @@ export function JournalEditor({ initialData }: JournalEditorProps) {
                                 mode="single"
                                 selected={date}
                                 onSelect={(d) => d && setDate(d)}
-                                initialFocus
                             />
                         </PopoverContent>
                     </Popover>

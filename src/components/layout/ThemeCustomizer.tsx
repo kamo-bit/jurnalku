@@ -14,7 +14,7 @@ const colorThemes: { name: string; value: ColorTheme; hex: string }[] = [
     { name: "Blue", value: "theme-blue", hex: "#3b82f6" },
 ];
 
-export function ThemeCustomizer({ trigger }: { trigger?: React.ReactNode }) {
+export function ThemeCustomizer({ trigger }: { trigger?: React.ReactElement }) {
     const { theme, setTheme } = useTheme();
     const { colorTheme, setColorTheme } = useThemeStore();
     const [mounted, setMounted] = React.useState(false);
