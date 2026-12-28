@@ -1,95 +1,28 @@
 import Link from "next/link";
-import { BookOpen, Shield, Lock, Users, Sparkles, ChevronRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowRight, ArrowUpRight, Lock, PenLine, Search, Users, BookOpen } from "lucide-react";
+import { Brand } from "@/components/layout/Brand";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+const examples = [
+    { date: "12", month: "Okt", title: "Hal kecil yang bikin senyum", body: "Tadi sengaja ambil jalan pulang yang lebih jauh. Langitnya bagus, pikiran jadi agak lega.", tag: "keseharian" },
+    { date: "10", month: "Okt", title: "Mulai lagi, pelan-pelan", body: "Hari ini nggak banyak yang selesai. Tapi istirahat juga perlu, kan?", tag: "refleksi" },
+];
 
 export default function LandingPage() {
-    return (
-        <div className="min-h-screen bg-background flex flex-col relative overflow-hidden selection:bg-primary/20">
-            {/* Background Ambient Gradients */}
-            <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                <div className="absolute -top-[20%] -left-[10%] w-[50%] h-[50%] rounded-full bg-primary/10 blur-[120px] mix-blend-normal" />
-                <div className="absolute top-[40%] -right-[20%] w-[60%] h-[60%] rounded-full bg-primary/5 blur-[150px] mix-blend-normal" />
-            </div>
-
-            <header className="px-6 h-20 flex items-center border-b border-border/40 backdrop-blur-md bg-background/60 sticky top-0 z-50">
-                <div className="flex items-center gap-2.5 font-bold text-xl tracking-tight">
-                    <div className="bg-primary/10 p-1.5 rounded-lg text-primary">
-                        <BookOpen className="w-5 h-5" />
-                    </div>
-                    Jurnalku
+    return <div className="min-h-dvh">
+        <header className="mx-auto flex h-24 max-w-7xl items-center justify-between gap-4 px-5 sm:px-10"><Brand /><nav aria-label="Akun" className="flex items-center gap-2"><Link href="/login" className={buttonVariants({ variant: "ghost" })}>Masuk</Link><Link href="/register" className={cn(buttonVariants(), "hidden sm:inline-flex")}>Bikin akun<ArrowUpRight className="size-4" /></Link></nav></header>
+        <main>
+            <section className="mx-auto grid max-w-7xl items-center gap-12 px-5 pt-10 pb-20 sm:px-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14 lg:pt-16 lg:pb-28">
+                <div><h1 className="max-w-xl text-[2.75rem] leading-[1.1] font-semibold tracking-[-0.04em] sm:text-[3.75rem]">Tempat buat<br className="hidden sm:block" /> semua ceritamu.</h1><p className="mt-6 max-w-md text-base leading-8 text-muted-foreground sm:text-lg">Hari yang seru, pikiran yang penuh, atau hal kecil yang bikin senyum. Ceritain aja di sini. Mau berbagi? Kamu yang pilih.</p><div className="mt-8 flex flex-wrap gap-3"><Link href="/register" className={buttonVariants({ size: "lg" })}>Mulai nulis<ArrowRight className="size-4" /></Link><Link href="#ruang-menulis" className={buttonVariants({ variant: "ghost", size: "lg" })}>Intip dulu</Link></div><p className="mt-6 flex items-center gap-2 text-xs text-muted-foreground"><Lock className="size-3.5" />Setiap tulisan baru cuma bisa kamu baca.</p></div>
+                <div id="ruang-menulis" className="surface overflow-hidden">
+                    <div className="flex items-center justify-between gap-3 border-b bg-muted/45 px-5 py-4"><span className="flex items-center gap-2 text-sm font-medium"><BookOpen className="size-4 text-primary" />Jurnalmu</span><span className="text-[11px] text-muted-foreground">Contoh tampilan</span></div>
+                    <div className="p-5 sm:p-7"><div className="mb-6 flex items-center justify-between"><h2 className="text-xl font-semibold tracking-tight">Lagi mikirin apa?</h2><PenLine className="size-5 text-primary" /></div><div className="flex items-center gap-2 rounded-lg border px-3 py-3 text-xs text-muted-foreground"><Search className="size-3.5" />Cari cerita yang kamu ingat...</div><div className="mt-2 divide-y">{examples.map(entry => <div key={entry.title} className="flex gap-4 py-6"><div className="w-8 shrink-0 text-center"><div className="text-2xl leading-none font-medium tabular-nums">{entry.date}</div><div className="mt-1 text-[11px] text-muted-foreground">{entry.month}</div></div><div className="min-w-0"><div className="mb-2 flex items-center gap-1.5 text-[10px] text-muted-foreground"><Lock className="size-3" />Privat</div><h3 className="text-sm font-semibold">{entry.title}</h3><p className="mt-2 text-xs leading-6 text-muted-foreground">{entry.body}</p><span className="mt-3 inline-block rounded bg-muted px-2 py-1 text-[10px] text-muted-foreground">#{entry.tag}</span></div></div>)}</div><div className="border-t pt-4 text-center text-xs text-muted-foreground">Cerita kecil juga layak disimpan.</div></div>
                 </div>
-                <nav className="ml-auto flex items-center gap-4">
-                    <Link href="/login" className="hidden sm:block">
-                        <Button variant="ghost" className="text-sm font-medium hover:bg-primary/5">Masuk</Button>
-                    </Link>
-                    <Link href="/register">
-                        <Button className="shadow-lg shadow-primary/20 transition-all hover:shadow-primary/30 hover:-translate-y-0.5">
-                            Daftar Gratis
-                        </Button>
-                    </Link>
-                </nav>
-            </header>
-            
-            <main className="flex-1 flex flex-col items-center justify-center p-6 text-center z-10 relative mt-12 mb-24">
-                <div className="max-w-3xl space-y-10">
-                    
-                    <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-primary/20 bg-primary/5 text-primary text-sm font-medium mb-4 shadow-sm">
-                        <Sparkles className="w-4 h-4" />
-                        <span>Ruang privat untuk pikiran Anda</span>
-                    </div>
-
-                    <div className="space-y-6">
-                        <h1 className="text-5xl sm:text-6xl md:text-7xl font-extrabold tracking-tight text-foreground leading-[1.1]">
-                            Tuliskan ceritamu, <br />
-                            <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-primary/60">
-                                amankan privasimu.
-                            </span>
-                        </h1>
-                        <p className="text-xl sm:text-2xl text-muted-foreground leading-relaxed max-w-2xl mx-auto font-medium">
-                            Jurnalku adalah tempat menumpahkan isi kepala tanpa jejak. Bebas menulis, bebas berbagi, kendali penuh di tanganmu.
-                        </p>
-                    </div>
-                    
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-8">
-                        <Link href="/register" className="w-full sm:w-auto">
-                            <Button size="lg" className="w-full sm:w-auto text-lg px-8 h-14 rounded-xl shadow-xl shadow-primary/25 hover:shadow-primary/40 transition-all hover:-translate-y-1 group">
-                                Mulai Menulis
-                                <ChevronRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
-                            </Button>
-                        </Link>
-                    </div>
-
-                    <div className="grid sm:grid-cols-3 gap-8 pt-24 mt-12 text-left relative before:absolute before:inset-0 before:-top-12 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-border before:to-transparent">
-                        <div className="space-y-3 p-6 rounded-2xl bg-card border border-border/50 shadow-sm hover:shadow-md transition-all hover:-translate-y-1">
-                            <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary mb-4">
-                                <Shield className="w-6 h-6" />
-                            </div>
-                            <h3 className="font-bold text-xl">Privasi Pertama</h3>
-                            <p className="text-base text-muted-foreground leading-relaxed">
-                                Semua entri Anda berstatus rahasia secara default. Tidak ada yang bisa mengintip ke dalam pikiran Anda.
-                            </p>
-                        </div>
-                        <div className="space-y-3 p-6 rounded-2xl bg-card border border-border/50 shadow-sm hover:shadow-md transition-all hover:-translate-y-1">
-                            <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary mb-4">
-                                <Users className="w-6 h-6" />
-                            </div>
-                            <h3 className="font-bold text-xl">Berbagi Selektif</h3>
-                            <p className="text-base text-muted-foreground leading-relaxed">
-                                Ingin bercerita? Undang teman tepercaya untuk membaca entri tertentu menggunakan tautan kriptografis.
-                            </p>
-                        </div>
-                        <div className="space-y-3 p-6 rounded-2xl bg-card border border-border/50 shadow-sm hover:shadow-md transition-all hover:-translate-y-1">
-                            <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary mb-4">
-                                <Lock className="w-6 h-6" />
-                            </div>
-                            <h3 className="font-bold text-xl">Kendali Penuh</h3>
-                            <p className="text-base text-muted-foreground leading-relaxed">
-                                Kunci kembali jurnal atau cabut akses teman secara instan. Kekuatan privasi 100% di tangan Anda.
-                            </p>
-                        </div>
-                    </div>
-                </div>
-            </main>
-        </div>
-    );
+            </section>
+            <section className="border-y bg-card"><div className="mx-auto grid max-w-7xl gap-8 px-5 py-12 sm:px-10 md:grid-cols-[1fr_1.2fr] md:gap-20"><h2 className="text-3xl leading-tight font-semibold tracking-[-0.03em]">Nulis buat diri sendiri.<br /><span className="text-muted-foreground">Berbagi kalau kamu mau.</span></h2><div className="divide-y">{[{ icon: PenLine, title: "Tulis aja dulu", body: "Nggak harus langsung panjang. Mulai satu kalimat, rapikan sesukamu, lalu kasih tag biar gampang dicari." }, { icon: Search, title: "Baca lagi kapan aja", body: "Cari lewat daftar tulisan, kalender, atau kata yang masih kamu ingat." }, { icon: Users, title: "Mau berbagi? Kamu yang pilih", body: "Ajak teman baca tulisan yang kamu bagikan. Tulisan privat tetap cuma buat kamu." }].map(({ icon: Icon, title, body }) => <div key={title} className="flex gap-4 py-5 first:pt-0 last:pb-0"><Icon className="mt-1 size-[18px] shrink-0 text-primary" strokeWidth={1.7} /><div><h3 className="text-sm font-semibold">{title}</h3><p className="mt-2 text-sm leading-6 text-muted-foreground">{body}</p></div></div>)}</div></div></section>
+            <section className="mx-auto flex max-w-7xl flex-col justify-between gap-6 px-5 py-16 sm:px-10 md:flex-row md:items-center"><div><h2 className="text-2xl font-semibold tracking-tight">Hari ini, ada cerita apa?</h2><p className="mt-2 text-sm text-muted-foreground">Ambil waktu sebentar buat diri sendiri, yuk.</p></div><Link href="/register" className={cn(buttonVariants({ size: "lg" }), "w-fit")}>Yuk, tulis cerita pertamamu<ArrowRight className="size-4" /></Link></section>
+        </main>
+        <footer className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 border-t px-5 py-7 text-xs text-muted-foreground sm:px-10"><span>Jurnalku · Tempat ceritamu.</span><Link href="/login" className="inline-flex min-h-10 items-center gap-2 rounded-md">Kembali ke jurnalmu<ArrowUpRight className="size-3.5" /></Link></footer>
+    </div>;
 }

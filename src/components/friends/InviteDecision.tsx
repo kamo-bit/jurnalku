@@ -22,6 +22,7 @@ export function InviteDecision({ token, inviterName, inviterId }: InviteDecision
 
     const handleAccept = () => {
         startAccept(async () => {
+            try {
             const res = await acceptInviteAction({ token });
             if (res.ok) {
                 toast.success("Undangan diterima!");
@@ -29,20 +30,23 @@ export function InviteDecision({ token, inviterName, inviterId }: InviteDecision
                 // Redirect to the friend's journal page
                 router.push(`/friends/${inviterId}`);
             } else {
-                toast.error(res.error || "Gagal menerima undangan");
+                toast.error(res.error || "Undangan belum diterima. Coba lagi, ya.");
             }
+            } catch { toast.error("Koneksinya terputus. Coba terima undangannya lagi, ya."); }
         });
     };
 
     const handleReject = () => {
         startReject(async () => {
+            try {
             const res = await rejectInviteAction({ token });
             if (res.ok) {
                 toast.success("Undangan ditolak");
                 setStatus("rejected");
             } else {
-                toast.error(res.error || "Gagal menolak undangan");
+                toast.error(res.error || "Undangan belum ditolak. Coba lagi, ya.");
             }
+            } catch { toast.error("Koneksinya terputus. Coba tolak undangannya lagi, ya."); }
         });
     };
 
@@ -50,14 +54,14 @@ export function InviteDecision({ token, inviterName, inviterId }: InviteDecision
         return (
             <Card className="w-full max-w-md mx-auto text-center">
                 <CardHeader>
-                    <CardTitle>Undangan Ditolak</CardTitle>
+                    <CardTitle>Undangan ditolak</CardTitle>
                     <CardDescription>
-                        Anda telah menolak undangan dari {inviterName}.
+                        Kamu sudah menolak undangan dari {inviterName}.
                     </CardDescription>
                 </CardHeader>
                 <CardFooter className="justify-center">
                     <Button variant="outline" onClick={() => router.push("/dashboard")}>
-                        Kembali ke Dashboard
+                        Kembali ke jurnalmu
                     </Button>
                 </CardFooter>
             </Card>
@@ -69,14 +73,14 @@ export function InviteDecision({ token, inviterName, inviterId }: InviteDecision
     return (
         <Card className="w-full max-w-md mx-auto text-center">
             <CardHeader>
-                <CardTitle>Undangan Jurnal</CardTitle>
+                <CardTitle>Ada ajakan baca jurnal, nih</CardTitle>
                 <CardDescription className="text-base mt-2 text-foreground">
-                    <strong>{inviterName}</strong> mengundang Anda untuk membaca jurnal pribadinya.
+                    <strong>{inviterName}</strong> ngajak kamu baca cerita yang dibagikan.
                 </CardDescription>
             </CardHeader>
             <CardContent>
                 <p className="text-sm text-muted-foreground">
-                    Dengan menerima undangan ini, Anda akan dapat membaca entri yang dibagikan khusus untuk Anda.
+                    Kalau kamu terima, kamu bisa baca tulisan berstatus Dibagikan. Tulisan privat tetap cuma bisa dibaca pemiliknya.
                 </p>
             </CardContent>
             <CardFooter className="flex gap-3 justify-center">

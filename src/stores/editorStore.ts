@@ -1,19 +1,16 @@
 import { create } from "zustand";
+import { z } from "zod";
+import type { DraftData } from "@/lib/draft";
+
+const draftSchema = z.object({ title: z.string().max(300), content: z.string().max(200000), tags: z.array(z.string().max(30)).max(10), createdAt: z.iso.datetime({ offset: true }).optional(), baseUpdatedAt: z.iso.datetime({ offset: true }).optional() });
 
 export type SaveStatus = "idle" | "saving" | "saved" | "error";
-
-export interface DraftData {
-    entryId?: string;
-    title: string;
-    content: string;
-    tags: string[];
-}
 
 interface EditorState {
     saveStatus: SaveStatus;
     setSaveStatus: (status: SaveStatus) => void;
 
-    saveDraftToLocal: (key: string, draft: DraftData) => void;
+    saveDraftToLocal: (key: string, draft: DraftData) => boolean;
     loadDraftFromLocal: (key: string) => DraftData | null;
     clearDraftFromLocal: (key: string) => void;
 }
@@ -25,8 +22,9 @@ export const useEditorStore = create<EditorState>()((set) => ({
     saveDraftToLocal: (key: string, draft: DraftData) => {
         try {
             localStorage.setItem(`jurnalku_draft_${key}`, JSON.stringify(draft));
+            return true;
         } catch {
-            // localStorage not available
+            return false;
         }
     },
 
@@ -34,7 +32,8 @@ export const useEditorStore = create<EditorState>()((set) => ({
         try {
             const raw = localStorage.getItem(`jurnalku_draft_${key}`);
             if (!raw) return null;
-            return JSON.parse(raw) as DraftData;
+            const parsed = draftSchema.safeParse(JSON.parse(raw));
+            return parsed.success ? parsed.data : null;
         } catch {
             return null;
         }

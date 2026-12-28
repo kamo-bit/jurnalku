@@ -1,8 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Clock, Mail, XCircle } from "lucide-react";
+import { Clock, Mail, XCircle, Copy } from "lucide-react";
+import { LocalDate } from "@/components/shared/LocalDate";
 import { toast } from "sonner";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,22 +21,8 @@ interface PendingInvite {
     createdAt: Date | string;
 }
 
-// Module-level constant — evaluated once, never during render
-const MODULE_LOADED_AT = Date.now();
-
-function formatRelative(date: Date | string) {
-    const diffH = Math.round((new Date(date).getTime() - MODULE_LOADED_AT) / 3_600_000);
-    if (diffH <= 0) return "Kedaluwarsa";
-    if (diffH < 24) return `${diffH} jam lagi`;
-    return `${Math.round(diffH / 24)} hari lagi`;
-}
-
 function formatDate(date: Date | string) {
-    return new Date(date).toLocaleDateString("id-ID", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-    });
+    return <LocalDate value={date} short />;
 }
 
 function PendingInviteCard({
@@ -44,32 +33,39 @@ function PendingInviteCard({
     onCancelled: (id: string) => void;
 }) {
     const [confirmOpen, setConfirmOpen] = useState(false);
+    const router = useRouter();
     const [isPending, startTransition] = useTransition();
-    const isExpiring = (new Date(invite.expiresAt).getTime() - MODULE_LOADED_AT) / 3_600_000 <= 12;
+    const handleCopy = async () => {
+        try { await navigator.clipboard.writeText(window.location.origin + "/invite/" + invite.token); toast.success("Link sudah disalin."); }
+        catch { toast.error("Linknya belum tersalin. Coba lagi atau pilih Buka link, ya."); }
+    };
 
     const handleCancel = () => {
         startTransition(async () => {
+            try {
             const res = await cancelInviteAction({ tokenId: invite.id });
             if (res.ok) {
-                toast.success("Undangan dibatalkan.");
+                toast.success("Undangan sudah dibatalkan.");
                 onCancelled(invite.id);
+                router.refresh();
             } else {
-                toast.error(res.error || "Gagal membatalkan undangan.");
+                toast.error(res.error || "Undangan belum dibatalkan. Coba lagi, ya.");
             }
             setConfirmOpen(false);
+            } catch { toast.error("Undangannya belum dibatalkan. Cek internetmu, lalu coba lagi, ya."); }
         });
     };
 
     return (
         <>
-            <Card className="hover:shadow-sm transition-shadow">
+            <Card className="rounded-none bg-transparent py-0 ring-0">
                 <CardContent className="p-4 flex items-start gap-3">
                     <div className="h-9 w-9 rounded-full bg-muted flex items-center justify-center shrink-0">
                         <Mail className="w-4 h-4 text-muted-foreground" />
                     </div>
 
                     <div className="flex-1 min-w-0 space-y-1">
-                        <p className="font-medium text-sm leading-tight">
+                        <p className="break-words font-medium text-sm leading-tight">
                             {invite.inviteeEmail ?? <span className="text-muted-foreground italic">Tanpa email</span>}
                         </p>
                         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -79,22 +75,21 @@ function PendingInviteCard({
                             </span>
                             <Badge
                                 variant="outline"
-                                className={
-                                    isExpiring
-                                        ? "text-destructive border-destructive/30 bg-destructive/5"
-                                        : "text-muted-foreground"
-                                }
+                                className="text-muted-foreground"
                             >
-                                Kedaluwarsa: {formatRelative(invite.expiresAt)}
+                                Berlaku sampai: {formatDate(invite.expiresAt)}
                             </Badge>
                         </div>
+                        <Link href={"/invite/" + invite.token} className="inline-flex min-h-11 items-center rounded-md text-xs font-medium text-primary underline">Buka link</Link>
                     </div>
 
+                    <Button variant="ghost" size="icon" onClick={handleCopy} aria-label="Salin link undangan"><Copy className="size-4" /></Button>
                     <Button
                         variant="ghost"
                         size="sm"
                         className="gap-1.5 text-destructive hover:bg-destructive/10 hover:text-destructive shrink-0"
                         onClick={() => setConfirmOpen(true)}
+                        aria-label="Batalkan undangan"
                     >
                         <XCircle className="w-3.5 h-3.5" />
                         <span className="hidden sm:inline">Batalkan</span>
@@ -105,9 +100,9 @@ function PendingInviteCard({
             <ConfirmDialog
                 open={confirmOpen}
                 onOpenChange={setConfirmOpen}
-                title="Batalkan Undangan?"
-                description="Link undangan ini akan dinonaktifkan dan tidak bisa digunakan lagi."
-                confirmText="Batalkan Undangan"
+                title="Batalkan undangan ini?"
+                description="Link undangan ini akan dinonaktifkan dan nggak bisa dipakai lagi."
+                confirmText="Batalkan undangan"
                 destructive
                 onConfirm={handleCancel}
                 loading={isPending}
@@ -126,8 +121,8 @@ export function PendingInvitesList({ initialInvites }: { initialInvites: Pending
     if (invites.length === 0) {
         return (
             <EmptyState
-                title="Tidak ada undangan tertunda"
-                description="Undangan yang belum diterima akan muncul di sini."
+                title="Belum ada undangan yang menunggu"
+                description="Undangan yang masih menunggu jawaban akan muncul di sini."
             />
         );
     }

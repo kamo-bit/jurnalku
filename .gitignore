@@ -32,6 +32,12 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+/.email-capture/
 
 # vercel
 .vercel
@@ -39,3 +45,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Local design review evidence and runtime files
+/.impeccable/review/
+/.impeccable/references/
+/.impeccable/questions/
+/.impeccable/mocks/

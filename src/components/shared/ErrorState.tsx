@@ -7,10 +7,10 @@ interface ErrorStateProps {
     onRetry?: () => void;
 }
 
-export function ErrorState({ 
-    title = "Terjadi Kesalahan", 
-    message = "Data tidak dapat dimuat. Silakan coba lagi.", 
-    onRetry 
+export function ErrorState({
+    title = "Ada yang belum beres",
+    message = "Datanya belum kebuka. Coba lagi, ya.",
+    onRetry
 }: ErrorStateProps) {
     return (
         <div className="flex flex-col items-center justify-center p-8 text-center rounded-lg border border-destructive/20 bg-destructive/5">
@@ -18,7 +18,7 @@ export function ErrorState({
             <h3 className="text-lg font-semibold text-destructive">{title}</h3>
             <p className="text-sm text-muted-foreground max-w-sm mt-1 mb-4">{message}</p>
             {onRetry && (
-                <Button variant="outline" onClick={onRetry}>Coba Lagi</Button>
+                <Button variant="outline" onClick={onRetry}>Coba lagi</Button>
             )}
         </div>
     );

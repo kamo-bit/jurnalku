@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { UserX, BookOpen } from "lucide-react";
-import Link from "next/link";
+import { UserX } from "lucide-react";
 import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -35,24 +35,28 @@ function FriendCard({
     onRemoved: (id: string) => void;
 }) {
     const [confirmOpen, setConfirmOpen] = useState(false);
+    const router = useRouter();
     const [isPending, startTransition] = useTransition();
 
     const handleRemove = () => {
         startTransition(async () => {
+            try {
             const res = await removeFriendAction({ friendshipId: friend.friendshipId });
             if (res.ok) {
-                toast.success(`${friend.inviteeName} dihapus dari daftar teman.`);
+                toast.success(`${friend.inviteeName} sudah nggak punya akses ke jurnalmu.`);
                 onRemoved(friend.friendshipId);
+                router.refresh();
             } else {
-                toast.error(res.error || "Gagal menghapus teman.");
+                toast.error(res.error || "Akses teman belum dicabut. Coba lagi, ya.");
             }
             setConfirmOpen(false);
+            } catch { toast.error("Aksesnya belum dicabut. Cek internetmu, lalu coba lagi, ya."); }
         });
     };
 
     return (
         <>
-            <Card className="hover:shadow-sm transition-shadow">
+            <Card className="rounded-none bg-transparent py-0 ring-0">
                 <CardContent className="p-4 flex items-center gap-3">
                     <Avatar className="h-9 w-9 shrink-0">
                         <AvatarFallback className="text-sm bg-primary/10 text-primary font-medium">
@@ -66,20 +70,15 @@ function FriendCard({
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
-                        <Link href={`/friends/${friend.inviteeId}`}>
-                            <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground">
-                                <BookOpen className="w-3.5 h-3.5" />
-                                <span className="hidden sm:inline">Jurnal</span>
-                            </Button>
-                        </Link>
                         <Button
                             variant="ghost"
+                            aria-label={`Cabut akses ${friend.inviteeName}`}
                             size="sm"
                             className="gap-1.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
                             onClick={() => setConfirmOpen(true)}
                         >
                             <UserX className="w-3.5 h-3.5" />
-                            <span className="hidden sm:inline">Hapus</span>
+                                <span className="hidden sm:inline">Cabut akses</span>
                         </Button>
                     </div>
                 </CardContent>
@@ -88,9 +87,9 @@ function FriendCard({
             <ConfirmDialog
                 open={confirmOpen}
                 onOpenChange={setConfirmOpen}
-                title="Hapus Teman?"
-                description={`${friend.inviteeName} akan dihapus dari daftar teman Anda. Mereka tidak lagi bisa membaca jurnal yang Anda bagikan.`}
-                confirmText="Hapus"
+                title="Cabut akses teman?"
+                description={`${friend.inviteeName} nggak bisa lagi baca jurnalmu. Semua link undangan yang masih aktif juga akan dibatalkan, jadi link lama nggak bisa dipakai untuk masuk lagi.`}
+                confirmText="Cabut akses"
                 destructive
                 onConfirm={handleRemove}
                 loading={isPending}
@@ -109,8 +108,8 @@ export function FriendsList({ initialFriends }: { initialFriends: Friend[] }) {
     if (friends.length === 0) {
         return (
             <EmptyState
-                title="Belum ada teman"
-                description="Undang teman menggunakan tombol di atas untuk mulai berbagi jurnal."
+                title="Mau ajak siapa baca ceritamu?"
+                description="Undang orang yang kamu percaya. Mereka cuma bisa baca tulisan yang kamu pilih untuk dibagikan."
             />
         );
     }

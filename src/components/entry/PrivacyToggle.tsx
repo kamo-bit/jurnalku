@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { togglePrivacyAction } from "@/app/actions/journal";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 interface PrivacyToggleProps {
     entryId: string;
@@ -23,8 +24,8 @@ export function PrivacyToggle({ entryId, initialStatus, friendCount = 0, onToggl
 
     const confirmMessage =
         status === "LOCKED"
-            ? `Entri ini akan dapat dibaca oleh ${friendCount} teman Anda. Lanjutkan?`
-            : "Akses teman ke entri ini akan dicabut. Lanjutkan?";
+            ? `Tulisan ini akan bisa dibaca oleh ${friendCount} teman yang kamu undang. Mau bagikan?`
+            : "Temanmu nggak bisa lagi baca tulisan ini. Jadikan privat?";
 
     const handleConfirm = () => {
         startTransition(async () => {
@@ -32,6 +33,8 @@ export function PrivacyToggle({ entryId, initialStatus, friendCount = 0, onToggl
             if (res.ok) {
                 setStatus(nextStatus);
                 onToggled?.(nextStatus);
+            } else {
+                toast.error("Status privasinya belum berubah. Coba lagi, ya.");
             }
             setDialogOpen(false);
         });
@@ -47,8 +50,8 @@ export function PrivacyToggle({ entryId, initialStatus, friendCount = 0, onToggl
                 className={cn(
                     "flex items-center gap-2 transition-colors",
                     status === "LOCKED"
-                        ? "text-amber-600 border-amber-200 bg-amber-50 hover:bg-amber-100 hover:text-amber-700"
-                        : "text-emerald-600 border-emerald-200 bg-emerald-50 hover:bg-emerald-100 hover:text-emerald-700"
+                        ? "text-muted-foreground bg-muted border-transparent"
+                        : "text-secondary-foreground bg-secondary border-transparent"
                 )}
             >
                 {isPending ? (
@@ -58,15 +61,15 @@ export function PrivacyToggle({ entryId, initialStatus, friendCount = 0, onToggl
                 ) : (
                     <LockOpen className="w-3.5 h-3.5" />
                 )}
-                {status === "LOCKED" ? "Privat" : "Dibagikan ke Teman"}
+                {status === "LOCKED" ? "Privat" : "Dibagikan ke teman"}
             </Button>
 
             <ConfirmDialog
                 open={dialogOpen}
                 onOpenChange={setDialogOpen}
-                title={status === "LOCKED" ? "Bagikan Entri?" : "Sembunyikan Entri?"}
+                title={status === "LOCKED" ? "Bagikan tulisan ini?" : "Jadikan tulisan ini privat?"}
                 description={confirmMessage}
-                confirmText={status === "LOCKED" ? "Bagikan" : "Sembunyikan"}
+                confirmText={status === "LOCKED" ? "Bagikan" : "Jadikan privat"}
                 onConfirm={handleConfirm}
                 loading={isPending}
             />

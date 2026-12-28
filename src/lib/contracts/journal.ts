@@ -27,6 +27,7 @@ export interface GetMyEntriesParams {
     search?: string;
     tag?: string;
     date?: string;
+    dateEnd?: string;
 }
 
 export interface SearchEntriesParams {
@@ -41,6 +42,9 @@ export interface TimelineParams {
 export interface CalendarQueryParams {
     month: number; // 1-12
     year: number;
+    rangeStart: string;
+    rangeEnd: string;
+    timeZone: string;
 }
 
 export interface FriendEntriesParams {

@@ -3,6 +3,7 @@
 import { useState, useTransition, useCallback } from "react";
 import { UserPlus, Copy, Mail, Check, Loader2, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 import {
     Dialog,
     DialogContent,
@@ -23,6 +24,7 @@ export function InviteModal({
     onOpenChange: (o: boolean) => void;
 }) {
     const [email, setEmail] = useState("");
+    const router = useRouter();
     const [generatedLink, setGeneratedLink] = useState("");
     const [copied, setCopied] = useState(false);
     const [isGenerating, startGenerate] = useTransition();
@@ -30,68 +32,80 @@ export function InviteModal({
 
     const handleGenerateLink = () => {
         startGenerate(async () => {
+            try {
             const res = await createInviteLinkAction({ email: email || undefined });
             if (res.ok) {
                 setGeneratedLink(res.data.url);
-                toast.success("Link undangan berhasil dibuat!");
+                toast.success("Link undanganmu siap!");
+                router.refresh();
             } else {
                 toast.error(res.error);
             }
+            } catch { toast.error("Linknya belum jadi. Cek internetmu, lalu coba lagi, ya."); }
         });
     };
 
     const handleCopy = async () => {
+        try {
         await navigator.clipboard.writeText(generatedLink);
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
-        toast.success("Link disalin!");
+        toast.success("Link sudah disalin!");
+        } catch { toast.error("Linknya belum tersalin. Coba pilih teks linknya, lalu salin manual, ya."); }
     };
 
     const handleSendEmail = () => {
         if (!email) {
-            toast.error("Masukkan email terlebih dahulu.");
+            toast.error("Isi email temanmu dulu, ya.");
             return;
         }
         startSend(async () => {
+            try {
             const res = await sendInviteEmailAction({ email });
             if (res.ok) {
                 toast.success(`Undangan dikirim ke ${email}`);
                 setEmail("");
                 setGeneratedLink("");
                 onOpenChange(false);
+                router.refresh();
             } else {
                 toast.error(res.error);
             }
+            } catch { toast.error("Emailnya belum terkirim. Cek internetmu, lalu coba lagi, ya."); }
         });
     };
 
     const handleClose = useCallback(() => {
+        if (isGenerating || isSending) return;
         setEmail("");
         setGeneratedLink("");
         setCopied(false);
         onOpenChange(false);
-    }, [onOpenChange]);
+    }, [onOpenChange, isGenerating, isSending]);
 
     return (
         <Dialog open={open} onOpenChange={handleClose}>
-            <DialogContent className="sm:max-w-md">
+            <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
                 <DialogHeader>
-                    <DialogTitle>Undang Teman</DialogTitle>
+                    <DialogTitle>Undang teman</DialogTitle>
                     <DialogDescription>
-                        Buat link undangan atau kirim email langsung. Link berlaku 72 jam dan hanya bisa dipakai sekali.
+                        Bikin link atau kirim undangan lewat email. Linknya berlaku 72 jam dan cuma bisa dipakai sekali.
                     </DialogDescription>
                 </DialogHeader>
 
-                <div className="space-y-4 py-2">
+                <div className="min-w-0 space-y-4 py-2">
                     {/* Email input */}
                     <div className="space-y-1.5">
-                        <label className="text-sm font-medium">Email (opsional)</label>
+                        <label htmlFor="invite-email" className="text-sm font-medium">Email (opsional)</label>
                         <Input
                             type="email"
+                            id="invite-email"
                             placeholder="teman@email.com"
                             value={email}
+                            disabled={isGenerating || isSending}
                             onChange={(e) => setEmail(e.target.value)}
                         />
+                        <p className="text-xs leading-5 text-muted-foreground">Isi email supaya cuma pemilik email itu yang bisa terima undangannya. Kalau dikosongkan, siapa pun yang punya link bisa menerimanya sekali.</p>
                     </div>
 
                     {/* Generate link */}
@@ -99,16 +113,16 @@ export function InviteModal({
                         variant="outline"
                         className="w-full gap-2"
                         onClick={handleGenerateLink}
-                        disabled={isGenerating}
+                        disabled={isGenerating || isSending}
                     >
                         {isGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <ExternalLink className="w-4 h-4" />}
-                        Buat Link Undangan
+                        Bikin link undangan
                     </Button>
 
                     {/* Generated link display */}
                     {generatedLink && (
-                        <div className="flex items-center gap-2 p-2 bg-muted/50 border rounded-lg">
-                            <span className="flex-1 text-xs text-muted-foreground truncate font-mono">
+                        <div className="flex min-w-0 items-center gap-2 p-2 bg-muted/50 border rounded-lg">
+                            <span className="min-w-0 flex-1 text-xs text-muted-foreground truncate font-mono">
                                 {generatedLink}
                             </span>
                             <Button
@@ -116,6 +130,7 @@ export function InviteModal({
                                 variant="ghost"
                                 className="shrink-0 h-7 w-7"
                                 onClick={handleCopy}
+                                aria-label="Salin link undangan"
                             >
                                 {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                             </Button>
@@ -129,11 +144,11 @@ export function InviteModal({
                     </Button>
                     <Button
                         onClick={handleSendEmail}
-                        disabled={!email || isSending}
+                        disabled={!email || isSending || isGenerating}
                         className="gap-2"
                     >
                         {isSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />}
-                        Kirim via Email
+                        Kirim lewat email
                     </Button>
                 </DialogFooter>
             </DialogContent>
@@ -147,7 +162,7 @@ export function InviteButton() {
         <>
             <Button onClick={() => setOpen(true)} className="gap-2">
                 <UserPlus className="w-4 h-4" />
-                Undang Teman
+                Undang teman
             </Button>
             <InviteModal open={open} onOpenChange={setOpen} />
         </>

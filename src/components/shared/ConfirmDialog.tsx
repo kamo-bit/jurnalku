@@ -50,7 +50,7 @@ export function ConfirmDialog({
                         onClick={onConfirm} 
                         disabled={loading}
                     >
-                        {loading ? "Memproses..." : confirmText}
+                        {loading ? "Sebentar, ya..." : confirmText}
                     </Button>
                 </DialogFooter>
             </DialogContent>

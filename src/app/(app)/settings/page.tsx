@@ -9,11 +9,13 @@ export default async function SettingsPage() {
         <div className="w-full">
             <PageHeader 
                 title="Pengaturan" 
-                description="Kelola profil, keamanan, dan preferensi akun Anda."
+                description="Atur profil, kata sandi, dan tampilan biar pas buat kamu."
             />
             <SettingsClient 
                 initialName={user.name || ""} 
                 email={user.email || ""} 
+                emailVerified={user.emailVerified}
+                userId={user.id}
             />
         </div>
     );

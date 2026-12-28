@@ -2,201 +2,72 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { toast } from "sonner";
-import { Loader2, User, Key, Trash2 } from "lucide-react";
+import { Loader2, ArrowRight, Palette, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
-import { updateUser, changePassword, deleteUser, signOut } from "@/lib/auth/client";
+import { ThemeCustomizer } from "@/components/layout/ThemeCustomizer";
+import { updateUser, changePassword, deleteUser } from "@/lib/auth/client";
 
-interface SettingsClientProps {
-    initialName: string;
-    email: string;
-}
-
-export function SettingsClient({ initialName, email }: SettingsClientProps) {
+export function SettingsClient({ initialName, email, emailVerified, userId }: { initialName: string; email: string; emailVerified: boolean; userId: string }) {
     const router = useRouter();
-    
     const [name, setName] = useState(initialName);
-    const [isUpdatingName, startUpdateName] = useTransition();
-
+    const [updating, startUpdate] = useTransition();
     const [currentPassword, setCurrentPassword] = useState("");
     const [newPassword, setNewPassword] = useState("");
-    const [isChangingPassword, startChangePassword] = useTransition();
+    const [changing, startChange] = useTransition();
+    const [confirmOpen, setConfirmOpen] = useState(false);
+    const [deleting, startDelete] = useTransition();
+    const [deletePassword, setDeletePassword] = useState("");
 
-    const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
-    const [isDeleting, startDelete] = useTransition();
-
-    const handleUpdateName = () => {
-        if (!name.trim()) return;
-        startUpdateName(async () => {
-            const res = await updateUser({ name });
-            if (res.error) {
-                toast.error(res.error.message || "Gagal memperbarui profil");
-            } else {
-                toast.success("Profil berhasil diperbarui");
-                router.refresh();
-            }
+    const saveName = (event: React.FormEvent) => {
+        event.preventDefault();
+        startUpdate(async () => {
+            try { const result = await updateUser({ name: name.trim() }); if (result.error) throw new Error(); toast.success("Nama panggilanmu sudah diganti."); router.refresh(); }
+            catch { toast.error("Namanya belum tersimpan. Coba lagi, ya."); }
         });
     };
-
-    const handleChangePassword = () => {
-        if (!currentPassword || newPassword.length < 8) {
-            toast.error("Password baru minimal 8 karakter");
-            return;
-        }
-        startChangePassword(async () => {
-            const res = await changePassword({ newPassword, currentPassword, revokeOtherSessions: true });
-            if (res.error) {
-                toast.error(res.error.message || "Gagal mengubah password");
-            } else {
-                toast.success("Password berhasil diubah");
-                setCurrentPassword("");
-                setNewPassword("");
-            }
+    const savePassword = (event: React.FormEvent) => {
+        event.preventDefault();
+        startChange(async () => {
+            try { const result = await changePassword({ newPassword, currentPassword, revokeOtherSessions: true }); if (result.error) throw new Error(); toast.success("Kata sandi sudah diganti."); setCurrentPassword(""); setNewPassword(""); }
+            catch { toast.error("Kata sandinya belum terganti. Cek lagi kata sandi yang sekarang, ya."); }
         });
     };
-
-    const handleDeleteAccount = () => {
+    const remove = () => {
         startDelete(async () => {
-            // Note: Better Auth deleteUser might require different parameters or a server action depending on config.
-            // Using standard client if available.
             try {
-                const res = await deleteUser();
-                if (res?.error) {
-                    toast.error(res.error.message || "Gagal menghapus akun");
-                    setConfirmDeleteOpen(false);
-                } else {
-                    toast.success("Akun berhasil dihapus");
-                    await signOut();
-                    router.push("/login");
-                }
-            } catch (e: unknown) {
-                toast.error((e as Error).message || "Gagal menghapus akun");
-                setConfirmDeleteOpen(false);
+                const result = await deleteUser({ password: deletePassword });
+                if (result?.error) throw new Error();
+                try {
+                    Object.keys(localStorage).filter(key => key.startsWith("jurnalku_draft_" + userId + "_")).forEach(key => localStorage.removeItem(key));
+                } catch { /* The server account has already been deleted. */ }
+                router.replace("/login"); router.refresh();
             }
+            catch { toast.error("Akunmu belum terhapus. Cek kata sandinya, lalu coba lagi, ya."); setConfirmOpen(false); }
         });
     };
 
-    return (
-        <div className="space-y-8 max-w-2xl">
-            {/* Profil */}
-            <Card>
-                <CardHeader>
-                    <div className="flex items-center gap-2">
-                        <User className="w-5 h-5 text-muted-foreground" />
-                        <CardTitle>Profil</CardTitle>
-                    </div>
-                    <CardDescription>
-                        Perbarui nama tampilan Anda.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <div className="space-y-1.5">
-                        <label className="text-sm font-medium">Email</label>
-                        <Input value={email} disabled className="bg-muted" />
-                        <p className="text-xs text-muted-foreground">Email tidak dapat diubah.</p>
-                    </div>
-                    <div className="space-y-1.5">
-                        <label className="text-sm font-medium">Nama Tampilan</label>
-                        <Input 
-                            value={name} 
-                            onChange={(e) => setName(e.target.value)} 
-                            placeholder="Nama Anda"
-                        />
-                    </div>
-                </CardContent>
-                <CardFooter>
-                    <Button 
-                        onClick={handleUpdateName} 
-                        disabled={isUpdatingName || name === initialName || !name.trim()}
-                        className="gap-2"
-                    >
-                        {isUpdatingName && <Loader2 className="w-4 h-4 animate-spin" />}
-                        Simpan Perubahan
-                    </Button>
-                </CardFooter>
-            </Card>
-
-            {/* Password */}
-            <Card>
-                <CardHeader>
-                    <div className="flex items-center gap-2">
-                        <Key className="w-5 h-5 text-muted-foreground" />
-                        <CardTitle>Ubah Password</CardTitle>
-                    </div>
-                    <CardDescription>
-                        Pastikan akun Anda tetap aman dengan menggunakan password yang kuat.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <div className="space-y-1.5">
-                        <label className="text-sm font-medium">Password Saat Ini</label>
-                        <Input 
-                            type="password" 
-                            value={currentPassword} 
-                            onChange={(e) => setCurrentPassword(e.target.value)} 
-                        />
-                    </div>
-                    <div className="space-y-1.5">
-                        <label className="text-sm font-medium">Password Baru</label>
-                        <Input 
-                            type="password" 
-                            value={newPassword} 
-                            onChange={(e) => setNewPassword(e.target.value)} 
-                            placeholder="Minimal 8 karakter"
-                        />
-                    </div>
-                </CardContent>
-                <CardFooter>
-                    <Button 
-                        onClick={handleChangePassword} 
-                        disabled={isChangingPassword || !currentPassword || newPassword.length < 8}
-                        className="gap-2"
-                    >
-                        {isChangingPassword && <Loader2 className="w-4 h-4 animate-spin" />}
-                        Perbarui Password
-                    </Button>
-                </CardFooter>
-            </Card>
-
-            {/* Danger Zone */}
-            <Card className="border-destructive/20 shadow-sm">
-                <CardHeader>
-                    <div className="flex items-center gap-2">
-                        <Trash2 className="w-5 h-5 text-destructive" />
-                        <CardTitle className="text-destructive">Zona Berbahaya</CardTitle>
-                    </div>
-                    <CardDescription>
-                        Hapus akun dan semua jurnal Anda secara permanen.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <p className="text-sm text-muted-foreground">
-                        Tindakan ini tidak dapat dibatalkan. Semua data jurnal, teman, dan pengaturan Anda akan dihapus selamanya.
-                    </p>
-                </CardContent>
-                <CardFooter>
-                    <Button 
-                        variant="destructive" 
-                        onClick={() => setConfirmDeleteOpen(true)}
-                    >
-                        Hapus Akun
-                    </Button>
-                </CardFooter>
-            </Card>
-
-            <ConfirmDialog 
-                open={confirmDeleteOpen} 
-                onOpenChange={setConfirmDeleteOpen}
-                title="Hapus Akun Permanen?"
-                description="Tindakan ini akan menghapus seluruh data Anda dari Jurnalku. Anda tidak akan bisa mengembalikannya. Apakah Anda benar-benar yakin?"
-                confirmText="Ya, Hapus Akun Saya"
-                destructive
-                onConfirm={handleDeleteAccount}
-                loading={isDeleting}
-            />
-        </div>
-    );
+    return <div className="surface max-w-5xl divide-y">
+        <section className="grid gap-6 p-5 sm:p-7 md:grid-cols-[200px_minmax(0,1fr)] lg:gap-10">
+            <div><h2 className="text-base font-semibold">Profil pribadi</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">Nama yang dilihat temanmu di jurnal dan undangan.</p></div>
+            <form onSubmit={saveName} className="max-w-lg space-y-5"><div><label htmlFor="profile-email" className="field-label">Email</label><Input id="profile-email" type="email" value={email} disabled /><p className="mt-2 text-xs text-muted-foreground">Email akun belum bisa diganti.</p></div><div><label htmlFor="profile-name" className="field-label">Nama panggilan</label><Input id="profile-name" value={name} onChange={event => setName(event.target.value)} required autoComplete="nickname" /></div><Button type="submit" disabled={updating || name === initialName || !name.trim()}>{updating && <Loader2 className="size-4 animate-spin" />}Simpan perubahan</Button></form>
+        </section>
+        <section className="grid gap-6 p-5 sm:p-7 md:grid-cols-[200px_minmax(0,1fr)] lg:gap-10">
+            <div><h2 className="text-base font-semibold">Keamanan akun</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">Pakai kata sandi yang beda dari akun lain biar jurnalmu tetap aman.</p></div>
+            <form onSubmit={savePassword} className="max-w-lg space-y-5"><div><label htmlFor="current-password" className="field-label">Kata sandi saat ini</label><Input id="current-password" type="password" autoComplete="current-password" value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} required /></div><div><label htmlFor="new-password" className="field-label">Kata sandi baru</label><Input id="new-password" type="password" autoComplete="new-password" value={newPassword} onChange={event => setNewPassword(event.target.value)} placeholder="Minimal 8 karakter" minLength={8} required /></div><Button type="submit" variant="outline" disabled={changing || !currentPassword || newPassword.length < 8}>{changing && <Loader2 className="size-4 animate-spin" />}Ganti kata sandi</Button></form>
+        </section>
+        <section className="grid gap-6 p-5 sm:p-7 md:grid-cols-[200px_minmax(0,1fr)] lg:gap-10">
+            <div><h2 className="text-base font-semibold">Ruang yang nyaman</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">Pilih tampilan yang bikin kamu betah nulis.</p></div>
+            <div className="self-center"><ThemeCustomizer trigger={<Button variant="outline"><Palette className="size-4" />Atur tampilan<ArrowRight className="size-4" /></Button>} /></div>
+        </section>
+        <section className="grid gap-6 p-5 sm:p-7 md:grid-cols-[200px_minmax(0,1fr)] lg:gap-10">
+            <div><h2 className="text-base font-semibold">Hapus akun</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">Kalau dihapus, akunmu nggak bisa dikembalikan.</p></div>
+            <form className="max-w-lg space-y-4" onSubmit={event => { event.preventDefault(); setConfirmOpen(true); }}><div><label htmlFor="delete-password" className="field-label">Ketik kata sandi saat ini</label><Input id="delete-password" type="password" autoComplete="current-password" value={deletePassword} onChange={event => setDeletePassword(event.target.value)} required disabled={deleting} /></div><Button type="submit" variant="destructive" disabled={!deletePassword || deleting}><Trash2 className="size-4" />Hapus akun saya</Button></form>
+        </section>
+        <section className="flex flex-wrap items-center justify-between gap-4 p-5 sm:p-7"><div><h2 className="text-base font-semibold">Status email</h2><p className="mt-2 text-sm text-muted-foreground">{emailVerified ? "Emailmu sudah terverifikasi. Siap terima undangan teman!" : "Verifikasi email dulu, yuk, biar bisa terima undangan teman."}</p></div>{!emailVerified && <Link href="/verify-email" className="inline-flex min-h-11 items-center rounded-md text-sm font-medium text-primary underline">Verifikasi email</Link>}</section>
+        <ConfirmDialog open={confirmOpen} onOpenChange={open => { if (!deleting) setConfirmOpen(open); }} title="Hapus akun secara permanen?" description="Akun, semua tulisan, tag, undangan, dan akses berbagi akan dihapus permanen. Semuanya nggak bisa dikembalikan." confirmText="Ya, hapus akun" destructive onConfirm={remove} loading={deleting} />
+    </div>;
 }

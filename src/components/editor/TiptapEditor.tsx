@@ -1,150 +1,50 @@
 "use client";
 
-import { useEditor, EditorContent } from "@tiptap/react";
+import { useEffect } from "react";
+import { useEditor, useEditorState, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import Underline from "@tiptap/extension-underline";
 import Placeholder from "@tiptap/extension-placeholder";
-import {
-    Bold, Italic, UnderlineIcon, Strikethrough,
-    Heading1, Heading2, List, ListOrdered, Quote
-} from "lucide-react";
+import { Bold, Italic, Underline, Strikethrough, Heading1, Heading2, List, ListOrdered, Quote, Undo2, Redo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import "./editor.css";
 
-interface ToolbarButtonProps {
-    active?: boolean;
-    onClick: () => void;
-    title: string;
-    children: React.ReactNode;
-}
-
-function ToolbarButton({ active, onClick, title, children }: ToolbarButtonProps) {
-    return (
-        <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            title={title}
-            onClick={onClick}
-            className={cn(
-                "h-8 w-8 rounded",
-                active && "bg-muted text-foreground"
-            )}
-        >
-            {children}
-        </Button>
-    );
-}
-
-interface TiptapEditorProps {
-    content: string;
-    onChange: (html: string) => void;
-    placeholder?: string;
-}
-
-export function TiptapEditor({ content, onChange, placeholder = "Mulai menulis..." }: TiptapEditorProps) {
+export function TiptapEditor({ content, onChange, placeholder = "Mulai nulis..." }: { content: string; onChange: (html: string) => void; placeholder?: string }) {
     const editor = useEditor({
-        extensions: [
-            StarterKit.configure({
-                // disable built-in strike, we'll add our own behaviour via StarterKit
-            }),
-            Underline,
-            Placeholder.configure({
-                placeholder,
-            }),
-        ],
+        extensions: [StarterKit, Placeholder.configure({ placeholder })],
         content,
-        onUpdate({ editor }) {
-            onChange(editor.getHTML());
-        },
-        editorProps: {
-            attributes: {
-                class: "prose prose-sm sm:prose-base dark:prose-invert max-w-none min-h-[300px] outline-none px-1 py-2",
-            },
-        },
+        onUpdate: ({ editor }) => onChange(editor.getHTML()),
+        editorProps: { attributes: { class: "reading-content min-h-[340px] outline-none sm:min-h-[400px]", role: "textbox", "aria-label": "Isi jurnal", "aria-multiline": "true" } },
         immediatelyRender: false,
     });
+    const state = useEditorState({ editor, selector: ({ editor }) => ({
+        bold: editor?.isActive("bold"), italic: editor?.isActive("italic"), underline: editor?.isActive("underline"), strike: editor?.isActive("strike"),
+        heading1: editor?.isActive("heading", { level: 1 }), heading2: editor?.isActive("heading", { level: 2 }),
+        bulletList: editor?.isActive("bulletList"), orderedList: editor?.isActive("orderedList"), blockquote: editor?.isActive("blockquote"),
+    }) });
+    useEffect(() => {
+        if (editor && editor.getHTML() !== content) editor.commands.setContent(content, { emitUpdate: false });
+    }, [content, editor]);
+    if (!editor) return <div className="min-h-[430px] px-9 pt-8 text-sm text-muted-foreground" role="status">Siapin tempat nulis dulu...</div>;
 
-    if (!editor) return null;
-
-    return (
-        <div className="border rounded-lg overflow-hidden bg-background">
-            {/* Toolbar */}
-            <div className="flex flex-wrap items-center gap-0.5 border-b p-1.5 bg-muted/30">
-                <ToolbarButton
-                    active={editor.isActive("bold")}
-                    onClick={() => editor.chain().focus().toggleBold().run()}
-                    title="Bold"
-                >
-                    <Bold className="h-4 w-4" />
-                </ToolbarButton>
-                <ToolbarButton
-                    active={editor.isActive("italic")}
-                    onClick={() => editor.chain().focus().toggleItalic().run()}
-                    title="Italic"
-                >
-                    <Italic className="h-4 w-4" />
-                </ToolbarButton>
-                <ToolbarButton
-                    active={editor.isActive("underline")}
-                    onClick={() => editor.chain().focus().toggleUnderline().run()}
-                    title="Underline"
-                >
-                    <UnderlineIcon className="h-4 w-4" />
-                </ToolbarButton>
-                <ToolbarButton
-                    active={editor.isActive("strike")}
-                    onClick={() => editor.chain().focus().toggleStrike().run()}
-                    title="Strikethrough"
-                >
-                    <Strikethrough className="h-4 w-4" />
-                </ToolbarButton>
-
-                <div className="w-px h-5 bg-border mx-1" />
-
-                <ToolbarButton
-                    active={editor.isActive("heading", { level: 1 })}
-                    onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
-                    title="Heading 1"
-                >
-                    <Heading1 className="h-4 w-4" />
-                </ToolbarButton>
-                <ToolbarButton
-                    active={editor.isActive("heading", { level: 2 })}
-                    onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
-                    title="Heading 2"
-                >
-                    <Heading2 className="h-4 w-4" />
-                </ToolbarButton>
-
-                <div className="w-px h-5 bg-border mx-1" />
-
-                <ToolbarButton
-                    active={editor.isActive("bulletList")}
-                    onClick={() => editor.chain().focus().toggleBulletList().run()}
-                    title="Bullet List"
-                >
-                    <List className="h-4 w-4" />
-                </ToolbarButton>
-                <ToolbarButton
-                    active={editor.isActive("orderedList")}
-                    onClick={() => editor.chain().focus().toggleOrderedList().run()}
-                    title="Ordered List"
-                >
-                    <ListOrdered className="h-4 w-4" />
-                </ToolbarButton>
-                <ToolbarButton
-                    active={editor.isActive("blockquote")}
-                    onClick={() => editor.chain().focus().toggleBlockquote().run()}
-                    title="Blockquote"
-                >
-                    <Quote className="h-4 w-4" />
-                </ToolbarButton>
-            </div>
-
-            {/* Editor area */}
-            <EditorContent editor={editor} className="px-4 py-3" />
+    const buttons = [
+        { title: "Tebal", icon: Bold, active: state?.bold, action: () => editor.chain().focus().toggleBold().run() },
+        { title: "Miring", icon: Italic, active: state?.italic, action: () => editor.chain().focus().toggleItalic().run() },
+        { title: "Garis bawah", icon: Underline, active: state?.underline, action: () => editor.chain().focus().toggleUnderline().run() },
+        { title: "Coret", icon: Strikethrough, active: state?.strike, action: () => editor.chain().focus().toggleStrike().run() },
+        { title: "Judul besar", icon: Heading1, active: state?.heading1, action: () => editor.chain().focus().toggleHeading({ level: 1 }).run() },
+        { title: "Subjudul", icon: Heading2, active: state?.heading2, action: () => editor.chain().focus().toggleHeading({ level: 2 }).run() },
+        { title: "Daftar", icon: List, active: state?.bulletList, action: () => editor.chain().focus().toggleBulletList().run() },
+        { title: "Daftar bernomor", icon: ListOrdered, active: state?.orderedList, action: () => editor.chain().focus().toggleOrderedList().run() },
+        { title: "Kutipan", icon: Quote, active: state?.blockquote, action: () => editor.chain().focus().toggleBlockquote().run() },
+    ];
+    return <>
+        <div role="group" aria-label="Format tulisan" className="mx-4 mt-5 flex flex-wrap items-center gap-0.5 border-y py-1.5 sm:mx-8">
+            {buttons.map(({ title, icon: Icon, active, action }) => <Button key={title} type="button" variant="ghost" size="icon" title={title} aria-label={title} aria-pressed={Boolean(active)} onClick={action} className={cn("size-11 text-muted-foreground", active && "bg-secondary text-secondary-foreground")}><Icon className="size-4" /></Button>)}
+            <span className="mx-1 h-5 w-px bg-border" />
+            <Button type="button" variant="ghost" size="icon" className="size-11 text-muted-foreground" title="Urungkan" aria-label="Urungkan" onClick={() => editor.chain().focus().undo().run()}><Undo2 className="size-4" /></Button>
+            <Button type="button" variant="ghost" size="icon" className="size-11 text-muted-foreground" title="Ulangi" aria-label="Ulangi" onClick={() => editor.chain().focus().redo().run()}><Redo2 className="size-4" /></Button>
         </div>
-    );
+        <EditorContent editor={editor} className="px-5 py-7 sm:px-9" />
+    </>;
 }

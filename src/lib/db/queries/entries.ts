@@ -1,317 +1,136 @@
+import "server-only";
 import { db } from "@/lib/db";
 import { journalEntries, tags as tagsTable, friendships } from "@/lib/db/schema";
-import { eq, and, desc, like, or, gte, lt, inArray } from "drizzle-orm";
+import { eq, and, desc, gte, lt, inArray, exists, sql, type SQL } from "drizzle-orm";
+import { sanitizeJournalHtml } from "@/lib/journal-html";
+import { htmlToText } from "@/lib/plain-text";
+import { UserFacingError } from "@/lib/errors";
+import type { GetMyEntriesParams, CalendarQueryParams } from "@/lib/contracts/journal";
+
+type Entry = typeof journalEntries.$inferSelect;
+const PAGE_SIZE = 20;
+const SEARCH_BATCH = 100;
+const newestFirst = [desc(journalEntries.createdAt), desc(journalEntries.id)];
+const clean = <T extends { content: string }>(entry: T): T => ({ ...entry, content: sanitizeJournalHtml(entry.content) });
+
+async function withTags(entries: Entry[]) {
+    if (!entries.length) return [];
+    const rows = await db.select().from(tagsTable).where(inArray(tagsTable.entryId, entries.map(entry => entry.id)));
+    return entries.map(entry => ({ ...clean(entry), tags: rows.filter(tag => tag.entryId === entry.id).map(tag => ({ id: tag.id, name: tag.name })) }));
+}
 
 export async function createEntry(userId: string, title: string | undefined, content: string, tags?: string[], createdAt?: Date) {
-    const entryId = crypto.randomUUID();
-    
-    await db.transaction(async (tx) => {
-        await tx.insert(journalEntries).values({
-            id: entryId,
-            userId,
-            title,
-            content,
-            privacyStatus: 'LOCKED',
-            createdAt: createdAt || new Date(),
-            updatedAt: new Date(),
-        });
-
-        if (tags && tags.length > 0) {
-            const tagValues = tags.map(tag => ({
-                id: crypto.randomUUID(),
-                entryId,
-                name: tag.toLowerCase()
-            }));
-            await tx.insert(tagsTable).values(tagValues);
-        }
-    });
-    
-    return entryId;
+    const id = crypto.randomUUID();
+    const insert = db.insert(journalEntries).values({ id, userId, title, content: sanitizeJournalHtml(content), privacyStatus: "LOCKED", createdAt: createdAt || new Date(), updatedAt: new Date() })
+        .returning({ id: journalEntries.id, updatedAt: journalEntries.updatedAt });
+    if (!tags?.length) return (await insert)[0];
+    const [created] = await db.batch([insert, db.insert(tagsTable).values(tags.map(name => ({ id: crypto.randomUUID(), entryId: id, name: name.toLowerCase() })))]);
+    return created[0];
 }
 
 export async function getEntryById(userId: string, entryId: string) {
-    const entry = await db.query.journalEntries.findFirst({
-        where: and(eq(journalEntries.id, entryId), eq(journalEntries.userId, userId))
-    });
-    return entry;
+    const entry = await db.query.journalEntries.findFirst({ where: and(eq(journalEntries.id, entryId), eq(journalEntries.userId, userId)) });
+    return entry ? clean(entry) : undefined;
 }
 
 export async function getEntryWithTags(userId: string, entryId: string) {
-    const entry = await db
-        .select({
-            id: journalEntries.id,
-            userId: journalEntries.userId,
-            title: journalEntries.title,
-            content: journalEntries.content,
-            privacyStatus: journalEntries.privacyStatus,
-            createdAt: journalEntries.createdAt,
-            updatedAt: journalEntries.updatedAt,
-        })
-        .from(journalEntries)
-        .where(and(eq(journalEntries.id, entryId), eq(journalEntries.userId, userId)))
-        .limit(1)
-        .then(rows => rows[0] ?? null);
-
-    if (!entry) return null;
-
-    const entryTags = await db
-        .select({ name: tagsTable.name })
-        .from(tagsTable)
-        .where(eq(tagsTable.entryId, entryId));
-
-    return { ...entry, tags: entryTags };
+    const entry = await getEntryById(userId, entryId);
+    return entry ? (await withTags([entry]))[0] : null;
 }
 
-
 export async function updateEntry(userId: string, entryId: string, title?: string, content?: string, tags?: string[], createdAt?: Date) {
-    const entry = await getEntryById(userId, entryId);
-    if (!entry) throw new Error("Entry not found or unauthorized");
-
-    await db.transaction(async (tx) => {
-        const updates: Partial<{ title: string; content: string; createdAt: Date; updatedAt: Date }> = { updatedAt: new Date() };
-        if (title !== undefined) updates.title = title;
-        if (content !== undefined) updates.content = content;
-        if (createdAt !== undefined) updates.createdAt = createdAt;
-
-        if (Object.keys(updates).length > 1) {
-            await tx.update(journalEntries)
-                .set(updates)
-                .where(and(eq(journalEntries.id, entryId), eq(journalEntries.userId, userId)));
-        }
-
-        if (tags !== undefined) {
-            await tx.delete(tagsTable).where(eq(tagsTable.entryId, entryId));
-            
-            if (tags.length > 0) {
-                const tagValues = tags.map(tag => ({
-                    id: crypto.randomUUID(),
-                    entryId,
-                    name: tag.toLowerCase()
-                }));
-                await tx.insert(tagsTable).values(tagValues);
-            }
-        }
-    });
+    const updates: Partial<Entry> = { updatedAt: new Date() };
+    if (title !== undefined) updates.title = title;
+    if (content !== undefined) updates.content = sanitizeJournalHtml(content);
+    if (createdAt !== undefined) updates.createdAt = createdAt;
+    const owned = db.select({ id: journalEntries.id }).from(journalEntries).where(and(eq(journalEntries.id, entryId), eq(journalEntries.userId, userId)));
+    const update = db.update(journalEntries).set(updates).where(and(eq(journalEntries.id, entryId), eq(journalEntries.userId, userId))).returning({ updatedAt: journalEntries.updatedAt });
+    const removeTags = db.delete(tagsTable).where(and(eq(tagsTable.entryId, entryId), exists(owned)));
+    let changed;
+    if (tags?.length) {
+        const values = sql.join(tags.map(name => sql`(${crypto.randomUUID()}, ${entryId}, ${name.toLowerCase()})`), sql`, `);
+        [changed] = await db.batch([update, removeTags, db.run(sql`WITH new_tags(id, entry_id, name) AS (VALUES ${values})
+            INSERT INTO tags (id, entry_id, name) SELECT id, entry_id, name FROM new_tags WHERE ${exists(owned)}`)]);
+    } else if (tags !== undefined) [changed] = await db.batch([update, removeTags]);
+    else changed = await update;
+    if (!changed.length) throw new UserFacingError("Tulisannya nggak ketemu atau bukan milikmu.");
+    return changed[0];
 }
 
 export async function deleteEntry(userId: string, entryId: string) {
-    const result = await db.delete(journalEntries)
-        .where(and(eq(journalEntries.id, entryId), eq(journalEntries.userId, userId)));
-    return result;
+    const owned = db.select({ id: journalEntries.id }).from(journalEntries).where(and(eq(journalEntries.id, entryId), eq(journalEntries.userId, userId)));
+    const [, removed] = await db.batch([
+        db.delete(tagsTable).where(and(eq(tagsTable.entryId, entryId), exists(owned))),
+        db.delete(journalEntries).where(and(eq(journalEntries.id, entryId), eq(journalEntries.userId, userId))).returning({ id: journalEntries.id }),
+    ]);
+    if (!removed.length) throw new UserFacingError("Tulisannya nggak ketemu atau bukan milikmu.");
 }
 
 export async function togglePrivacy(userId: string, entryId: string, nextStatus: "LOCKED" | "UNLOCKED") {
-    const result = await db.update(journalEntries)
-        .set({ privacyStatus: nextStatus, updatedAt: new Date() })
-        .where(and(eq(journalEntries.id, entryId), eq(journalEntries.userId, userId)));
-    return result;
+    const changed = await db.update(journalEntries).set({ privacyStatus: nextStatus, updatedAt: new Date() })
+        .where(and(eq(journalEntries.id, entryId), eq(journalEntries.userId, userId))).returning({ id: journalEntries.id });
+    if (!changed.length) throw new UserFacingError("Tulisannya nggak ketemu atau bukan milikmu.");
 }
 
-export async function getEntries(userId: string, params: { page?: number; search?: string; tag?: string; date?: string }) {
-    const page = params.page || 1;
-    const limit = 20;
-    const offset = (page - 1) * limit;
+const searchable = (text: string) => text.toLowerCase().replace(/\s+/g, " ").trim();
 
-    const conditions = [eq(journalEntries.userId, userId)];
-
-    if (params.search) {
-        conditions.push(like(journalEntries.title, `%${params.search}%`));
-    }
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    let query: any = db.select({
-        id: journalEntries.id,
-        title: journalEntries.title,
-        content: journalEntries.content,
-        privacyStatus: journalEntries.privacyStatus,
-        createdAt: journalEntries.createdAt,
-        updatedAt: journalEntries.updatedAt
-    }).from(journalEntries);
-
-    if (params.tag) {
-        query = query.innerJoin(tagsTable, eq(journalEntries.id, tagsTable.entryId));
-        conditions.push(eq(tagsTable.name, params.tag.toLowerCase()));
-    }
-
-    const entries = await query.where(and(...conditions))
-        .orderBy(desc(journalEntries.createdAt))
-        .limit(limit)
-        .offset(offset);
-
-    if (entries.length === 0) return [];
-
-    const entryIds = entries.map((e: any) => e.id);
-    const entriesTags = await db.select()
-        .from(tagsTable)
-        .where(inArray(tagsTable.entryId, entryIds));
-
-    return entries.map((e: any) => ({
-        ...e,
-        tags: entriesTags.filter(t => t.entryId === e.id).map(t => ({ id: t.id, name: t.name }))
-    }));
-}
-
-export async function searchEntries(userId: string, query: string, page: number = 1) {
-    const limit = 20;
-    const offset = (page - 1) * limit;
-    const searchTerm = `%${query}%`;
-    
-    const entries = await db.select({
-        id: journalEntries.id,
-        title: journalEntries.title,
-        content: journalEntries.content,
-        privacyStatus: journalEntries.privacyStatus,
-        createdAt: journalEntries.createdAt,
-    })
-    .from(journalEntries)
-    .where(
-        and(
-            eq(journalEntries.userId, userId),
-            or(
-                like(journalEntries.title, searchTerm),
-                like(journalEntries.content, searchTerm)
-            )
-        )
-    )
-    .orderBy(desc(journalEntries.createdAt))
-    .limit(limit)
-    .offset(offset);
-    
-    const mappedEntries = entries.map(entry => {
-        let snippet = entry.content;
-        const matchIdx = snippet.toLowerCase().indexOf(query.toLowerCase());
-        if (matchIdx > -1) {
-            const start = Math.max(0, matchIdx - 40);
-            const end = Math.min(snippet.length, matchIdx + query.length + 40);
-            snippet = (start > 0 ? "..." : "") + snippet.substring(start, end) + (end < snippet.length ? "..." : "");
-        } else {
-            snippet = snippet.substring(0, 100) + (snippet.length > 100 ? "..." : "");
+// Content is stored as HTML, so matching it in SQL would also match tags and escaped characters.
+// Read in batches to keep memory bounded, and stop as soon as the requested page is full.
+async function searchPage(where: SQL | undefined, search: string, page: number) {
+    const needle = searchable(search);
+    const found: Entry[] = [];
+    let skip = (page - 1) * PAGE_SIZE;
+    for (let offset = 0; ; offset += SEARCH_BATCH) {
+        const batch = await db.select().from(journalEntries).where(where).orderBy(...newestFirst).limit(SEARCH_BATCH).offset(offset);
+        for (const entry of batch) {
+            if (!searchable(entry.title ?? "").includes(needle) && !searchable(htmlToText(entry.content)).includes(needle)) continue;
+            if (skip > 0) { skip--; continue; }
+            found.push(entry);
+            if (found.length === PAGE_SIZE) return found;
         }
-        
-        return {
-            id: entry.id,
-            title: entry.title,
-            privacyStatus: entry.privacyStatus,
-            createdAt: entry.createdAt,
-            contentSnippet: snippet,
-        };
-    });
-
-    if (mappedEntries.length === 0) return [];
-
-    const entryIds = mappedEntries.map((e: any) => e.id);
-    const entriesTags = await db.select()
-        .from(tagsTable)
-        .where(inArray(tagsTable.entryId, entryIds));
-
-    return mappedEntries.map((e: any) => ({
-        ...e,
-        tags: entriesTags.filter(t => t.entryId === e.id).map(t => ({ id: t.id, name: t.name }))
-    }));
-}
-
-export async function getTimeline(userId: string, page: number = 1) {
-    const limit = 20;
-    const offset = (page - 1) * limit;
-
-    const entries = await db.select()
-        .from(journalEntries)
-        .where(eq(journalEntries.userId, userId))
-        .orderBy(desc(journalEntries.createdAt))
-        .limit(limit)
-        .offset(offset);
-
-    if (entries.length === 0) return [];
-
-    const entryIds = entries.map((e: any) => e.id);
-    const entriesTags = await db.select()
-        .from(tagsTable)
-        .where(inArray(tagsTable.entryId, entryIds));
-
-    return entries.map((e: any) => ({
-        ...e,
-        tags: entriesTags.filter(t => t.entryId === e.id).map(t => ({ id: t.id, name: t.name }))
-    }));
-}
-
-export async function getCalendarEntryDays(userId: string, month: number, year: number) {
-    const startDate = new Date(year, month - 1, 1);
-    const endDate = new Date(year, month, 1);
-    
-    const entries = await db.select({ createdAt: journalEntries.createdAt })
-        .from(journalEntries)
-        .where(
-            and(
-                eq(journalEntries.userId, userId),
-                gte(journalEntries.createdAt, startDate),
-                lt(journalEntries.createdAt, endDate)
-            )
-        );
-        
-    const days = new Set<number>();
-    for (const entry of entries) {
-        days.add(entry.createdAt.getDate());
+        if (batch.length < SEARCH_BATCH) return found;
     }
-    
-    return Array.from(days);
 }
 
-async function checkFriendship(inviterId: string, inviteeId: string) {
-    const link = await db.query.friendships.findFirst({
-        where: and(
-            eq(friendships.inviterId, inviterId),
-            eq(friendships.inviteeId, inviteeId),
-            eq(friendships.status, "ACCEPTED")
-        )
-    });
-    return !!link;
+export async function getEntries(userId: string, params: GetMyEntriesParams) {
+    const conditions = [eq(journalEntries.userId, userId)];
+    if (params.date && params.dateEnd) conditions.push(gte(journalEntries.createdAt, new Date(params.date)), lt(journalEntries.createdAt, new Date(params.dateEnd)));
+    if (params.tag) conditions.push(inArray(journalEntries.id, db.select({ entryId: tagsTable.entryId }).from(tagsTable).where(eq(tagsTable.name, params.tag.toLowerCase()))));
+    const page = params.page || 1;
+    if (params.search) return withTags(await searchPage(and(...conditions), params.search, page));
+    return withTags(await db.select().from(journalEntries).where(and(...conditions))
+        .orderBy(...newestFirst).limit(PAGE_SIZE).offset((page - 1) * PAGE_SIZE));
 }
 
-export async function getFriendUnlockedEntries(currentUserId: string, friendId: string, page: number = 1) {
-    const isFriend = await checkFriendship(friendId, currentUserId);
-    if (!isFriend) throw new Error("Unauthorized: not friends or invite not accepted");
+export async function searchEntries(userId: string, query: string, page = 1) {
+    const entries = await getEntries(userId, { search: query, page });
+    return entries.map(entry => ({ ...entry, contentSnippet: htmlToText(entry.content).slice(0, 200) }));
+}
+export async function getTimeline(userId: string, page = 1) { return getEntries(userId, { page }); }
 
-    const limit = 20;
-    const offset = (page - 1) * limit;
+export async function getCalendarEntryDays(userId: string, params: CalendarQueryParams) {
+    const entries = await db.select({ createdAt: journalEntries.createdAt }).from(journalEntries)
+        .where(and(eq(journalEntries.userId, userId), gte(journalEntries.createdAt, new Date(params.rangeStart)), lt(journalEntries.createdAt, new Date(params.rangeEnd))));
+    const formatter = new Intl.DateTimeFormat("en-US", { timeZone: params.timeZone, day: "numeric" });
+    return [...new Set(entries.map(entry => Number(formatter.format(entry.createdAt))))];
+}
 
-    const entries = await db.select()
-        .from(journalEntries)
-        .where(
-            and(
-                eq(journalEntries.userId, friendId),
-                eq(journalEntries.privacyStatus, "UNLOCKED")
-            )
-        )
-        .orderBy(desc(journalEntries.createdAt))
-        .limit(limit)
-        .offset(offset);
+function grant(inviterId: string, inviteeId: string) {
+    return db.select({ id: friendships.id }).from(friendships)
+        .where(and(eq(friendships.inviterId, inviterId), eq(friendships.inviteeId, inviteeId), eq(friendships.status, "ACCEPTED")));
+}
 
-    if (entries.length === 0) return [];
-
-    const entryIds = entries.map((e: any) => e.id);
-    const entriesTags = await db.select()
-        .from(tagsTable)
-        .where(inArray(tagsTable.entryId, entryIds));
-
-    return entries.map((e: any) => ({
-        ...e,
-        tags: entriesTags.filter(t => t.entryId === e.id).map(t => ({ id: t.id, name: t.name }))
-    }));
+export async function getFriendUnlockedEntries(currentUserId: string, friendId: string, page = 1) {
+    if (!(await grant(friendId, currentUserId)).length) throw new UserFacingError("Akses jurnalnya nggak tersedia atau sudah dicabut.");
+    const entries = await db.select().from(journalEntries)
+        .where(and(eq(journalEntries.userId, friendId), eq(journalEntries.privacyStatus, "UNLOCKED"), exists(grant(friendId, currentUserId))))
+        .orderBy(desc(journalEntries.createdAt), desc(journalEntries.id)).limit(20).offset((page - 1) * 20);
+    return withTags(entries);
 }
 
 export async function getFriendUnlockedEntryById(currentUserId: string, friendId: string, entryId: string) {
-    const isFriend = await checkFriendship(friendId, currentUserId);
-    if (!isFriend) throw new Error("Unauthorized");
-
-    const entry = await db.query.journalEntries.findFirst({
-        where: and(
-            eq(journalEntries.id, entryId),
-            eq(journalEntries.userId, friendId),
-            eq(journalEntries.privacyStatus, "UNLOCKED")
-        )
-    });
-
-    if (!entry) throw new Error("Entry not found or is locked");
-    
-    return entry;
+    const [entry] = await db.select().from(journalEntries)
+        .where(and(eq(journalEntries.id, entryId), eq(journalEntries.userId, friendId), eq(journalEntries.privacyStatus, "UNLOCKED"), exists(grant(friendId, currentUserId))));
+    if (!entry) throw new UserFacingError("Tulisannya nggak tersedia atau aksesnya sudah dicabut.");
+    return (await withTags([entry]))[0];
 }

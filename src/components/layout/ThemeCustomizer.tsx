@@ -8,20 +8,16 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 const colorThemes: { name: string; value: ColorTheme; hex: string }[] = [
-    { name: "Zinc", value: "default", hex: "#18181b" },
-    { name: "Violet", value: "theme-violet", hex: "#8b5cf6" },
-    { name: "Rose", value: "theme-rose", hex: "#f43f5e" },
-    { name: "Blue", value: "theme-blue", hex: "#3b82f6" },
+    { name: "Jernih", value: "default", hex: "#345e4c" },
+    { name: "Ungu", value: "theme-violet", hex: "#8b5cf6" },
+    { name: "Pink", value: "theme-rose", hex: "#f43f5e" },
+    { name: "Biru", value: "theme-blue", hex: "#3b82f6" },
 ];
 
 export function ThemeCustomizer({ trigger }: { trigger?: React.ReactElement }) {
     const { theme, setTheme } = useTheme();
     const { colorTheme, setColorTheme } = useThemeStore();
-    const [mounted, setMounted] = React.useState(false);
-
-    React.useEffect(() => {
-        setMounted(true);
-    }, []);
+    const mounted = React.useSyncExternalStore(() => () => {}, () => true, () => false);
 
     if (!mounted) {
         return null; // Prevent hydration mismatch
@@ -33,21 +29,21 @@ export function ThemeCustomizer({ trigger }: { trigger?: React.ReactElement }) {
                 trigger || (
                     <Button variant="outline" size="sm" className="gap-2">
                         <Palette className="w-4 h-4" />
-                        Ubah Tema
+                        Atur tampilan
                     </Button>
                 )
             } />
             <DialogContent className="sm:max-w-[425px]">
                 <DialogHeader>
-                    <DialogTitle>Kustomisasi Tampilan</DialogTitle>
+                    <DialogTitle>Nyaman versi kamu</DialogTitle>
                     <DialogDescription>
-                        Sesuaikan aplikasi Jurnalku agar terasa lebih personal untuk Anda.
+                        Pilih mode dan warna yang paling kamu suka.
                     </DialogDescription>
                 </DialogHeader>
                 <div className="grid gap-6 py-4">
                     {/* Dark Mode Toggle */}
                     <div className="space-y-3">
-                        <h4 className="text-sm font-medium leading-none">Mode Gelap</h4>
+                        <h4 className="text-sm font-medium leading-none">Mode tampilan</h4>
                         <div className="flex gap-2">
                             <Button
                                 variant={theme === "light" ? "default" : "outline"}
@@ -78,11 +74,12 @@ export function ThemeCustomizer({ trigger }: { trigger?: React.ReactElement }) {
 
                     {/* Color Theme Toggle */}
                     <div className="space-y-3">
-                        <h4 className="text-sm font-medium leading-none">Warna Aksen</h4>
+                        <h4 className="text-sm font-medium leading-none">Warna pilihanmu</h4>
                         <div className="flex flex-wrap gap-3">
                             {colorThemes.map((c) => (
                                 <button
                                     key={c.value}
+                                    aria-pressed={colorTheme === c.value}
                                     onClick={() => setColorTheme(c.value)}
                                     className={`
                                         flex flex-col items-center justify-center gap-2 p-2 rounded-lg border-2 transition-all

@@ -7,16 +7,6 @@ interface EntryPageProps {
     params: Promise<{ id: string }>;
 }
 
-interface EntryData {
-    id: string;
-    title: string | null;
-    content: string;
-    privacyStatus: "LOCKED" | "UNLOCKED";
-    createdAt: Date | string;
-    updatedAt: Date | string;
-    tags: Array<{ name: string }>;
-}
-
 export default async function EntryPage({ params }: EntryPageProps) {
     const { id } = await params;
 
@@ -27,7 +17,7 @@ export default async function EntryPage({ params }: EntryPageProps) {
 
     if (!entryRes.ok) notFound();
 
-    const entry = entryRes.data as EntryData;
+    const entry = entryRes.data;
     const friendCount = friendsRes.ok && Array.isArray(friendsRes.data) ? friendsRes.data.length : 0;
 
     return (

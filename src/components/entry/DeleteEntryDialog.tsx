@@ -42,9 +42,9 @@ export function DeleteEntryDialog({ entryId }: DeleteEntryDialogProps) {
             <ConfirmDialog
                 open={open}
                 onOpenChange={setOpen}
-                title="Hapus Entri?"
-                description="Apakah Anda yakin ingin menghapus entri ini? Tindakan ini tidak dapat dibatalkan."
-                confirmText="Hapus"
+                title="Hapus tulisan ini?"
+                description="Tulisan ini akan dihapus permanen dan nggak bisa dikembalikan."
+                confirmText="Hapus tulisan"
                 destructive
                 onConfirm={handleDelete}
                 loading={isPending}

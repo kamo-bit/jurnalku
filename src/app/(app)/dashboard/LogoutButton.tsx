@@ -12,7 +12,7 @@ export default function LogoutButton() {
             }} 
             className="mt-4 bg-red-500 text-white p-2 rounded"
         >
-            Logout
+            Keluar
         </button>
     );
 }

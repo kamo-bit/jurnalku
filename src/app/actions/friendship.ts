@@ -1,146 +1,61 @@
 "use server";
 
-import { requireUser } from "@/lib/auth/helpers";
-import { Resend } from "resend";
-import { 
-    createInviteToken, getValidInviteToken, markTokenUsed, upsertFriendship, 
-    removeFriendship, cancelInviteByToken, getFriendsList, getPendingInvitesTokens, getInviteTokenDetails 
-} from "@/lib/db/queries/friends";
-import { 
-    CreateInviteLinkInput, SendInviteEmailInput, AcceptInviteInput, 
-    RejectInviteInput, RemoveFriendInput, CancelInviteInput 
-} from "@/lib/contracts/friendship";
-import { ActionResponse } from "@/lib/contracts/journal";
+import { authenticatedAction } from "@/lib/action";
+import { appUrl, sendEmail } from "@/lib/email";
+import { UserFacingError } from "@/lib/errors";
+import { validate, inviteSchema, emailInviteSchema, decisionSchema, friendshipIdSchema, cancelSchema, tokenSchema } from "@/lib/validation";
+import { createInviteToken, decideInvite, removeFriendship, cancelInviteByToken, getFriendsList, getPendingInvitesTokens, getInviteTokenDetails, getValidInviteToken, getReadableAuthors } from "@/lib/db/queries/friends";
+import type { CreateInviteLinkInput, SendInviteEmailInput, AcceptInviteInput, RejectInviteInput, RemoveFriendInput, CancelInviteInput } from "@/lib/contracts/friendship";
 
-const resend = new Resend(process.env.RESEND_API_KEY || 'dummy_api_key');
-
-export async function createInviteLinkAction(input: CreateInviteLinkInput): Promise<ActionResponse<{ token: string; url: string }>> {
-    try {
-        const user = await requireUser();
-        const token = await createInviteToken(user.id, input.email);
-        
-        const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-        const url = `${appUrl}/invite/${token}`;
-        
-        return { ok: true, data: { token, url } };
-    } catch (e: unknown) {
-        return { ok: false, error: (e as Error).message || "Failed to create invite link" };
-    }
+export async function createInviteLinkAction(input: CreateInviteLinkInput) {
+  return authenticatedAction(async user => {
+    const { email } = validate(inviteSchema, input);
+    const token = await createInviteToken(user.id, email);
+    return { token, url: appUrl("/invite/" + token) };
+  });
 }
-
-export async function sendInviteEmailAction(input: SendInviteEmailInput): Promise<ActionResponse<null>> {
+export async function sendInviteEmailAction(input: SendInviteEmailInput) {
+  return authenticatedAction(async user => {
+    const { email } = validate(emailInviteSchema, input);
+    if (email === user.email.toLowerCase()) throw new UserFacingError("Pakai email teman yang mau kamu undang, ya.");
+    const token = await createInviteToken(user.id, email);
     try {
-        const user = await requireUser();
-        if (!input.email) return { ok: false, error: "Email is required" };
-
-        const token = await createInviteToken(user.id, input.email);
-        const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-        const url = `${appUrl}/invite/${token}`;
-
-        await resend.emails.send({
-            from: 'onboarding@resend.dev',
-            to: input.email,
-            subject: `${user.name || 'Someone'} invited you to Jurnalku`,
-            html: `<p>You have been invited to read a journal on Jurnalku.</p><p><a href="${url}">Click here to accept the invitation</a>.</p>`
-        });
-
-        return { ok: true, data: null };
-    } catch (e: unknown) {
-        return { ok: false, error: (e as Error).message || "Failed to send invite email" };
+      await sendEmail({ to: email, subject: user.name + " mengundangmu ke Jurnalku",
+        text: user.name + " ngajak kamu baca cerita yang dibagikan. Masuk pakai email ini, lalu buka " + appUrl("/invite/" + token) + "\n\nUndangannya berlaku 72 jam dan cuma bisa dipakai sekali." });
+    } catch (error) {
+      const record = await getValidInviteToken(token);
+      if (record) await cancelInviteByToken(user.id, record.id);
+      throw error;
     }
+    return null;
+  });
 }
-
-export async function acceptInviteAction(input: AcceptInviteInput): Promise<ActionResponse<null>> {
-    try {
-        const user = await requireUser();
-        const tokenRecord = await getValidInviteToken(input.token);
-        
-        if (!tokenRecord) {
-            return { ok: false, error: "Token is invalid, expired, or has already been used" };
-        }
-        if (tokenRecord.inviterId === user.id) {
-            return { ok: false, error: "You cannot accept your own invite" };
-        }
-
-        await upsertFriendship(tokenRecord.inviterId, user.id, "ACCEPTED");
-        await markTokenUsed(tokenRecord.id);
-
-        return { ok: true, data: null };
-    } catch (e: unknown) {
-        return { ok: false, error: (e as Error).message || "Failed to accept invite" };
-    }
+export async function acceptInviteAction(input: AcceptInviteInput) {
+  return authenticatedAction(async user => { await decideInvite(validate(decisionSchema, input).token, user, "ACCEPTED"); return null; });
 }
-
-export async function rejectInviteAction(input: RejectInviteInput): Promise<ActionResponse<null>> {
-    try {
-        const user = await requireUser();
-        const tokenRecord = await getValidInviteToken(input.token);
-        
-        if (!tokenRecord) {
-            return { ok: false, error: "Token is invalid, expired, or has already been used" };
-        }
-
-        await upsertFriendship(tokenRecord.inviterId, user.id, "REJECTED");
-        await markTokenUsed(tokenRecord.id);
-
-        return { ok: true, data: null };
-    } catch (e: unknown) {
-        return { ok: false, error: (e as Error).message || "Failed to reject invite" };
-    }
+export async function rejectInviteAction(input: RejectInviteInput) {
+  return authenticatedAction(async user => { await decideInvite(validate(decisionSchema, input).token, user, "REJECTED"); return null; });
 }
-
-export async function removeFriendAction(input: RemoveFriendInput): Promise<ActionResponse<null>> {
-    try {
-        const user = await requireUser();
-        await removeFriendship(user.id, input.friendshipId);
-        return { ok: true, data: null };
-    } catch (e: unknown) {
-        return { ok: false, error: (e as Error).message || "Failed to remove friend" };
-    }
+export async function removeFriendAction(input: RemoveFriendInput) {
+  return authenticatedAction(async user => { await removeFriendship(user.id, validate(friendshipIdSchema, input).friendshipId); return null; });
 }
-
-export async function cancelInviteAction(input: CancelInviteInput): Promise<ActionResponse<null>> {
-    try {
-        const user = await requireUser();
-        if (input.tokenId) {
-            await cancelInviteByToken(user.id, input.tokenId);
-        } else if (input.friendshipId) {
-            await removeFriendship(user.id, input.friendshipId);
-        } else {
-            return { ok: false, error: "Must provide tokenId or friendshipId" };
-        }
-        return { ok: true, data: null };
-    } catch (e: unknown) {
-        return { ok: false, error: (e as Error).message || "Failed to cancel invite" };
-    }
+export async function cancelInviteAction(input: CancelInviteInput) {
+  return authenticatedAction(async user => {
+    const data = validate(cancelSchema, input);
+    if (data.tokenId) await cancelInviteByToken(user.id, data.tokenId);
+    else await removeFriendship(user.id, data.friendshipId!);
+    return null;
+  });
 }
-
-export async function getMyFriends(): Promise<ActionResponse<unknown[]>> {
-    try {
-        const user = await requireUser();
-        const friends = await getFriendsList(user.id);
-        return { ok: true, data: friends };
-    } catch (e: unknown) {
-        return { ok: false, error: (e as Error).message || "Failed to get friends" };
-    }
-}
-
-export async function getPendingInvites(): Promise<ActionResponse<unknown[]>> {
-    try {
-        const user = await requireUser();
-        const pending = await getPendingInvitesTokens(user.id);
-        return { ok: true, data: pending };
-    } catch (e: unknown) {
-        return { ok: false, error: (e as Error).message || "Failed to get pending invites" };
-    }
-}
-
-export async function getInviteTokenDetailsAction(token: string): Promise<ActionResponse<unknown>> {
-    try {
-        const details = await getInviteTokenDetails(token);
-        if (!details) return { ok: false, error: "Invalid or expired token" };
-        return { ok: true, data: details };
-    } catch (e: unknown) {
-        return { ok: false, error: (e as Error).message || "Failed to get token details" };
-    }
+export async function getMyFriends() { return authenticatedAction(user => getFriendsList(user.id)); }
+export async function getMyReadableAuthors() { return authenticatedAction(user => getReadableAuthors(user.id)); }
+export async function getPendingInvites() { return authenticatedAction(user => getPendingInvitesTokens(user.id)); }
+export async function getInviteTokenDetailsAction(token: string) {
+  return authenticatedAction(async user => {
+    const details = await getInviteTokenDetails(validate(tokenSchema, token));
+    if (!details) throw new UserFacingError("Undangannya sudah dipakai, dibatalkan, atau waktunya habis. Minta link baru ke temanmu, ya.");
+    return { inviterId: details.inviterId, inviterName: details.inviterName,
+      wrongAccount: !!details.inviteeEmail && details.inviteeEmail.toLowerCase() !== user.email.toLowerCase(),
+      needsVerification: !!details.inviteeEmail && !user.emailVerified };
+  });
 }
