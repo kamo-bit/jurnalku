@@ -22,7 +22,7 @@ export const tags = sqliteTable('tags', {
   id: text('id').primaryKey(),
   entryId: text('entry_id').notNull().references(() => journalEntries.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
-});
+}, table => [index('tags_entry_id_idx').on(table.entryId)]);
 
 export const friendships = sqliteTable('friendships', {
   id: text('id').primaryKey(),
@@ -51,6 +51,7 @@ export const inviteTokens = sqliteTable('invite_tokens', {
 }, (table) => {
   return {
     tokenIdx: index('invite_tokens_token_idx').on(table.token),
+    inviterIdx: index('invite_tokens_inviter_idx').on(table.inviterId),
   };
 });
 

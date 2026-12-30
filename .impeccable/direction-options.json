@@ -1,0 +1,221 @@
+{
+  "title": "Arah baru untuk Jurnalku",
+  "question": "Pilih karakter yang ingin kamu pakai. Semua arah tetap mengutamakan menulis, privasi yang jelas, dan kenyamanan di HP maupun laptop.",
+  "options": [
+    {
+      "id": "assigned",
+      "label": "Ruang Pagi",
+      "kicker": "ARAH UTAMA",
+      "lineage": "Cahaya pagi, jendela kota, dan ruang personal",
+      "thesis": "Jurnal terasa lapang: navigasi hijau pekat, bidang mint, dan tulisan sebagai pusat perhatian.",
+      "palette": [
+        "#173F35",
+        "#E9F0E8",
+        "#F8FAF5",
+        "#DCC78B"
+      ],
+      "materials": [
+        "bidang warna tenang",
+        "tipografi humanis",
+        "garis tipis"
+      ],
+      "viewport": "Navigasi di kiri, sapaan dan tombol Tulis di atas, daftar jurnal bertanggal di tengah, kalender ringkas di samping.",
+      "risk": "Perlu menjaga kontras agar warna lembut tetap jelas pada layar HP.",
+      "raised": [
+        {
+          "from": "Datamatics",
+          "raise": "Tanggal dan status punya kolom yang konsisten."
+        },
+        {
+          "from": "Labanotation",
+          "raise": "Urutan waktu terbaca dalam ritme vertikal yang jelas."
+        },
+        {
+          "from": "Crouwel",
+          "raise": "Grid dan jarak mengikat seluruh halaman."
+        },
+        {
+          "from": "Mixtape",
+          "raise": "Setiap entri punya identitas tanggal yang mudah ditemukan."
+        }
+      ],
+      "comp": ".impeccable/mocks/decision/assigned.png"
+    },
+    {
+      "id": "model-pick",
+      "label": "Catatan Merah",
+      "kicker": "PILIHAN IMPECCABLE",
+      "lineage": "Majalah sastra kontemporer",
+      "thesis": "Merah anggur yang berani, judul serif ekspresif, dan daftar jurnal yang rapi seperti indeks bacaan.",
+      "palette": [
+        "#692D3E",
+        "#F6F1E8",
+        "#292A27",
+        "#D7C38A"
+      ],
+      "materials": [
+        "warna pekat",
+        "judul editorial",
+        "bidang datar"
+      ],
+      "viewport": "Sidebar merah anggur, judul halaman besar, tombol menulis yang jelas, dan entri yang dikelompokkan berdasarkan tanggal.",
+      "risk": "Nuansa editorial hangat cukup familiar untuk aplikasi jurnal; pembeda harus hadir pada kualitas detail.",
+      "comp": ".impeccable/mocks/decision/model-pick.png"
+    },
+    {
+      "id": "challenger-neutral",
+      "label": "Jernih",
+      "verdict": "competitive",
+      "lineage": "Monochrome product design",
+      "thesis": "Antarmuka netral dan ringkas yang memprioritaskan keterbacaan serta tindakan yang mudah ditemukan.",
+      "palette": [
+        "#202321",
+        "#F8F9F6",
+        "#DBDED7",
+        "#345E4C"
+      ],
+      "materials": [
+        "grid bersih",
+        "sans serif",
+        "batas halus"
+      ],
+      "viewport": "Sidebar sederhana, pencarian dan filter di atas daftar, kalender ringkas, serta editor yang hampir tanpa gangguan.",
+      "case": "Kejelasan tugas sangat kuat; identitas personal lebih lemah daripada Ruang Pagi.",
+      "risk": "Bisa terasa seperti aplikasi produktivitas umum.",
+      "hero": "https://impeccable.style/worlds/cards/digital-design-canon-monochrome-product-marketing-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/digital-design-canon-monochrome-product-marketing.webp",
+      "comp": ".impeccable/mocks/decision/neutral.png"
+    },
+    {
+      "id": "challenger-botanical",
+      "label": "Musim Bertumbuh",
+      "verdict": "competitive",
+      "lineage": "Folio botani sepanjang musim",
+      "thesis": "Hijau lumut dan aksen buah merah memberi rasa personal, dengan tanggal yang merangkai perjalanan menulis.",
+      "palette": [
+        "#465841",
+        "#F4EFDF",
+        "#953F37",
+        "#817D70"
+      ],
+      "materials": [
+        "warna botani",
+        "serif lembut",
+        "ruang baca lapang"
+      ],
+      "viewport": "Navigasi hijau, daftar tulisan dengan penanda tanggal, kalender sebagai penghubung antarhari, dan editor berlatar terang.",
+      "case": "Dekat dengan kebiasaan refleksi; kejelasan tetap bergantung pada navigasi aplikasi yang sederhana.",
+      "risk": "Mudah menjadi terlalu dekoratif bila motif alam mengambil ruang dari tulisan.",
+      "hero": "https://impeccable.style/worlds/cards/editorial-sequence-montage-botanical-folio-season-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/editorial-sequence-montage-botanical-folio-season.webp",
+      "comp": ".impeccable/mocks/decision/botanical.png"
+    },
+    {
+      "id": "challenger-data",
+      "label": "Irama Monokrom",
+      "verdict": "declined",
+      "thesis": "Hitam-putih dan tanggal rapat membentuk indeks tulisan yang sangat presisi.",
+      "palette": [
+        "#000000",
+        "#FFFFFF"
+      ],
+      "materials": [
+        "monospace",
+        "garis presisi"
+      ],
+      "viewport": "Navigasi standar dan daftar entri padat dengan tanggal pada kolom tetap.",
+      "case": "Lebih dingin untuk refleksi dan lebih berat untuk membaca paragraf panjang.",
+      "kept": "Disiplin penyelarasan metadata.",
+      "risk": "Kepadatan dan kontras ekstrem mudah melelahkan.",
+      "hero": "https://impeccable.style/worlds/cards/ikeda-datamatics-hero.webp"
+    },
+    {
+      "id": "challenger-score",
+      "label": "Jejak Waktu",
+      "verdict": "declined",
+      "thesis": "Ritme vertikal dari notasi tari menata urutan jurnal berdasarkan hari.",
+      "palette": [
+        "#FFFFFF",
+        "#242424",
+        "#DFDFD9"
+      ],
+      "materials": [
+        "ritme vertikal",
+        "penanda waktu"
+      ],
+      "viewport": "Navigasi standar dengan timeline vertikal dan entri yang memiliki penanda tanggal sejajar.",
+      "case": "Bahasa notasi kurang dekat dengan kebiasaan pengguna dan bisa memperumit pemindaian daftar.",
+      "kept": "Ritme waktu yang jelas.",
+      "risk": "Simetri mudah membatasi ruang tulisan.",
+      "hero": "https://impeccable.style/worlds/cards/notation-diagram-systems-labanotation-hero.webp"
+    },
+    {
+      "id": "challenger-grid",
+      "label": "Grid Ekspresif",
+      "verdict": "declined",
+      "thesis": "Judul geometris dan bidang warna tegas memberi karakter grafis pada jurnal.",
+      "palette": [
+        "#2246AC",
+        "#F9F9F4",
+        "#252525"
+      ],
+      "materials": [
+        "grid tegas",
+        "tipografi geometris"
+      ],
+      "viewport": "Navigasi standar, judul besar, dan daftar tulisan dalam modul berjarak tetap.",
+      "case": "Karakter pameran tipografi kurang personal, sedangkan judul monumental mengurangi ruang membaca.",
+      "kept": "Konsistensi grid dan skala.",
+      "risk": "Tipografi berpotensi bersaing dengan isi jurnal.",
+      "hero": "https://impeccable.style/worlds/cards/crouwel-grid-specimen-hero.webp"
+    },
+    {
+      "id": "challenger-mixtape",
+      "label": "Sisi Cerita",
+      "verdict": "declined",
+      "thesis": "Biru tinta dan aksen merah mengingatkan pada catatan lagu yang dibuat untuk seseorang.",
+      "palette": [
+        "#264B8F",
+        "#FAF8EF",
+        "#BF433D"
+      ],
+      "materials": [
+        "tinta biru",
+        "metadata ringkas"
+      ],
+      "viewport": "Navigasi standar dan daftar jurnal yang memberi setiap tanggal identitas kuat.",
+      "case": "Referensi kaset kurang universal dan tulisan tangan mengurangi keterbacaan pada ukuran kecil.",
+      "kept": "Identitas setiap entri melalui tanggal.",
+      "risk": "Nostalgia dapat terasa seperti dekorasi.",
+      "hero": "https://impeccable.style/worlds/cards/vernacular-ephemera-cassette-j-card-hero.webp"
+    }
+  ],
+  "reroll": {
+    "registers": [
+      "safer",
+      "bolder"
+    ]
+  },
+  "buildPath": {
+    "value": "code",
+    "toggle": true
+  },
+  "canon": true,
+  "canonCard": {
+    "label": "Tampilan aplikasi standar",
+    "thesis": "Pola dashboard yang familiar, dengan detail dan keterbacaan yang dirapikan.",
+    "palette": [
+      "#FFFFFF",
+      "#20252B",
+      "#4267AF"
+    ],
+    "materials": [
+      "sans serif",
+      "komponen standar"
+    ],
+    "viewport": "Sidebar, pencarian, daftar kartu jurnal, dan editor sederhana.",
+    "risk": "Karakter Jurnalku akan lebih netral.",
+    "comp": ".impeccable/mocks/decision/canon.png"
+  },
+  "steer": true
+}

@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1791648311305,
+      "tag": "0000_mushy_hairball",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1791648350271,
+      "tag": "0001_clean_ares",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1791649308181,
+      "tag": "0002_relation_guards",
+      "breakpoints": true
+    }
+  ]
+}
