@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 // open until process exit on Windows even after the client has been closed.
 const directory = await mkdtemp(join(tmpdir(), "jurnalku-regression-"));
 try {
-  const child = spawn(process.execPath, ["--conditions=react-server", "--import", "tsx", "--test", "tests/flows.test.ts"], {
+  const child = spawn(process.execPath, ["--conditions=react-server", "--import", "tsx", "--test", "tests/flows.test.ts", "tests/store.test.ts"], {
     stdio: "inherit", env: { ...process.env, JURNALKU_TEST_DIR: directory },
   });
   process.exitCode = await new Promise((resolveExit, reject) => { child.on("error", reject); child.on("exit", code => resolveExit(code ?? 1)); });

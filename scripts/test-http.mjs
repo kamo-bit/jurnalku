@@ -32,6 +32,11 @@ async function action(name, input, cookie = "") {
   assert.ok(result, name + " must return a structured result: " + body.slice(0, 500));
   return JSON.parse(result);
 }
+async function read(path, cookie = "") {
+  const response = await fetch(base + "/api/journal/" + path, { headers: { cookie } });
+  return { status: response.status, cache: response.headers.get("cache-control"), body: await response.json() };
+}
+const stored = async (id, cookie) => (await read("entries?id=" + id, cookie)).body.entries[0];
 async function page(path, cookie = "") {
   const response = await fetch(base + path, { headers: { cookie }, redirect: "manual" });
   return { response, html: await response.text() };
@@ -69,20 +74,41 @@ try {
   let entryId, invitation;
   await check("journal actions validate payloads before writes", async () => {
     assert.equal((await action("createEntryAction", { content: ["not text"] }, owner.cookie)).ok, false);
-    assert.equal((await action("getMyEntries", { page: -3 }, owner.cookie)).ok, false);
+    assert.equal((await action("togglePrivacyAction", { entryId: "example", nextStatus: "PUBLIC" }, owner.cookie)).ok, false);
     assert.equal((await action("sendInviteEmailAction", { email: "invalid" }, owner.cookie)).ok, false);
   });
   await check("create, edit, reload preserve rich text and metadata", async () => {
     const created = await action("createEntryAction", { title: "HTTP journal", content: "<h2>Full story</h2><p>Hello <strong>reader</strong><script>bad()</script></p>", tags: ["daily"], createdAt: "2026-10-10T00:00:00Z" }, owner.cookie);
     assert.equal(created.ok, true); entryId = created.data.id;
     assert.equal((await action("updateEntryAction", { entryId, title: "Edited journal" }, owner.cookie)).ok, true);
-    const entry = await action("getMyEntryWithTagsAction", entryId, owner.cookie);
-    assert.equal(entry.data.title, "Edited journal"); assert.equal(entry.data.tags[0].name, "daily"); assert.equal(entry.data.createdAt, "$D2026-10-10T00:00:00.000Z");
-    assert.doesNotMatch(entry.data.content, /script|bad\(\)/);
-    assert.equal((await action("updateEntryAction", { entryId, content: entry.data.content, tags: ["daily", "updated"] }, owner.cookie)).ok, true);
-    assert.equal((await action("getMyEntryWithTagsAction", entryId, owner.cookie)).data.tags.length, 2);
-    assert.match((await page("/entry/" + entryId, owner.cookie)).html, /<strong>reader<\/strong>/);
-    assert.equal((await action("getMyEntryById", entryId, stranger.cookie)).ok, false);
+    const entry = await stored(entryId, owner.cookie);
+    assert.equal(entry.title, "Edited journal"); assert.deepEqual(entry.tags, ["daily"]); assert.equal(entry.createdAt, Date.parse("2026-10-10T00:00:00Z"));
+    assert.match(entry.content, /<strong>reader<\/strong>/); assert.doesNotMatch(entry.content, /script|bad\(\)/);
+    assert.equal((await action("updateEntryAction", { entryId, content: entry.content, tags: ["daily", "updated"] }, owner.cookie)).ok, true);
+    assert.equal((await stored(entryId, owner.cookie)).tags.length, 2);
+    assert.equal((await action("updateEntryAction", { entryId, title: "Stolen" }, stranger.cookie)).ok, false);
+  });
+  await check("the book reads only the signed-in owner's entries and is never cached", async () => {
+    for (const path of ["index", "entries"]) assert.equal((await read(path, "")).status, 401);
+    const index = await read("index", owner.cookie);
+    assert.equal(index.cache, "private, no-store"); assert.deepEqual(index.body.entries.map(entry => entry[0]), [entryId]);
+    const mine = await read("entries?id=" + entryId, owner.cookie);
+    assert.match(mine.body.entries[0].content, /<strong>reader<\/strong>/); assert.equal(mine.cache, "private, no-store");
+    assert.deepEqual((await read("entries?id=" + entryId, stranger.cookie)).body.entries, []);
+    assert.equal((await read("entries?from=yesterday", owner.cookie)).status, 400);
+    const model = await fetch(base + "/book/v1/palet-warna.png");
+    assert.equal(model.headers.get("cache-control"), "public, max-age=31536000, immutable");
+    const light = await fetch(base + "/book/v1/pantul-buku-sore.hdrz");
+    assert.equal(light.headers.get("content-encoding"), null);
+  });
+  await check("every address of the journal opens the book and needs a session", async () => {
+    for (const path of ["/dashboard", "/entry/new", "/entry/" + entryId, "/entry/" + entryId + "/edit", "/friends", "/settings"]) {
+      const { response, html } = await page(path, owner.cookie);
+      assert.equal(response.status, 200, path); assert.match(html, /class="book /, path);
+      assert.doesNotMatch(html, /Edited journal/, path + " leaves reading entries to the book");
+      assert.equal((await page(path)).response.status, 307, path);
+    }
+    for (const path of ["/buku", "/buku/friends"]) assert.equal((await page(path, owner.cookie)).response.status, 404, path);
   });
   await check("failed email delivery cancels its pending invite", async () => {
     const before = await action("getPendingInvites", undefined, owner.cookie);
@@ -119,7 +145,7 @@ try {
   });
   await check("delete entry, account, and logout complete through HTTP", async () => {
     assert.equal((await action("deleteEntryAction", { entryId }, owner.cookie)).ok, true);
-    assert.equal((await action("getMyEntryById", entryId, owner.cookie)).ok, false);
+    assert.equal(await stored(entryId, owner.cookie), undefined);
     assert.equal((await api("delete-user", { password }, owner.cookie)).status, 200);
     assert.equal(await (await api("get-session", undefined, owner.cookie)).json(), null);
     assert.equal((await api("sign-out", {}, reader.cookie)).status, 200);

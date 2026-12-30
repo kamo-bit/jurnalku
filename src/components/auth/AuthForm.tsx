@@ -3,11 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, Eye, EyeOff, Loader2, Lock } from "lucide-react";
 import { signIn, signUp } from "@/lib/auth/client";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-
 import { internalDestination } from "@/lib/navigation";
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
@@ -21,30 +17,38 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     const router = useRouter();
     const searchParams = useSearchParams();
     const callbackUrl = internalDestination(searchParams.get("callbackUrl"));
+    const invited = callbackUrl.startsWith("/invite/");
     const other = (registering ? "/login" : "/register") + (callbackUrl === "/dashboard" ? "" : "?callbackUrl=" + encodeURIComponent(callbackUrl));
 
     const submit = (event: React.FormEvent) => {
-        event.preventDefault(); setError("");
+        event.preventDefault();
+        setError("");
         startTransition(async () => {
             try {
                 const result = registering ? await signUp.email({ name: name.trim(), email, password }) : await signIn.email({ email, password });
-                if (result.error) { setError(registering ? "Akunmu belum berhasil dibuat. Cek email dan kata sandinya, lalu coba lagi, ya." : "Email atau kata sandinya belum cocok. Cek lagi, ya."); return; }
-                router.push(callbackUrl); router.refresh();
+                if (result.error) return setError(registering ? "Akunmu belum berhasil dibuat. Cek email dan kata sandinya, lalu coba lagi, ya." : "Email atau kata sandinya belum cocok. Cek lagi, ya.");
+                router.push(callbackUrl);
+                router.refresh();
             } catch { setError("Koneksinya terputus. Cek internetmu, lalu coba lagi, ya."); }
         });
     };
 
     return <>
-        <h1 className="text-[1.75rem] font-semibold tracking-[-0.035em]">{registering ? "Yuk, mulai cerita!" : "Hai, ketemu lagi!"}</h1>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">{registering ? "Bikin akun, lalu ceritain apa aja yang lagi kamu pikirin." : "Masuk dulu, yuk. Ada cerita apa hari ini?"}</p>
-        <form onSubmit={submit} className="mt-8 space-y-5">
-            {registering && <div><label htmlFor="auth-name" className="field-label">Nama panggilan</label><Input id="auth-name" value={name} onChange={event => setName(event.target.value)} autoComplete="nickname" placeholder="Mau dipanggil apa?" required disabled={pending} /></div>}
-            <div><label htmlFor="auth-email" className="field-label">Email</label><Input id="auth-email" type="email" value={email} onChange={event => setEmail(event.target.value)} autoComplete="email" placeholder="nama@email.com" required disabled={pending} /></div>
-            <div><div className="mb-2 flex items-center justify-between gap-2"><label htmlFor="auth-password" className="text-sm font-medium">Kata sandi</label>{!registering && <Link href="/forgot-password" className="rounded-sm text-xs font-medium text-primary hover:underline">Lupa kata sandi?</Link>}</div><div className="relative"><Input id="auth-password" type={visible ? "text" : "password"} value={password} onChange={event => setPassword(event.target.value)} autoComplete={registering ? "new-password" : "current-password"} placeholder={registering ? "Minimal 8 karakter" : "Ketik kata sandimu"} required minLength={registering ? 8 : undefined} disabled={pending} className="pr-12" /><button type="button" onClick={() => setVisible(!visible)} aria-label={visible ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"} aria-pressed={visible} className="absolute top-0 right-0 flex size-11 items-center justify-center rounded-lg text-muted-foreground">{visible ? <EyeOff className="size-[18px]" /> : <Eye className="size-[18px]" />}</button></div></div>
-            {error && <p role="alert" className="rounded-lg bg-destructive/5 p-3 text-sm leading-6 text-destructive">{error}</p>}
-            <Button className="w-full" size="lg" type="submit" disabled={pending}>{pending ? <Loader2 className="size-4 animate-spin" /> : null}{pending ? "Sebentar, ya..." : registering ? "Bikin akun" : "Masuk"}{!pending && <ArrowRight className="ml-auto size-4" />}</Button>
+        <h1>{registering ? "Bikin akun" : "Masuk ke jurnalmu"}</h1>
+        {invited
+            ? <p>{registering ? "Setelah akunmu jadi, undangan dari temanmu langsung terbuka." : "Ada undangan buat kamu. Masuk dulu buat membukanya, atau bikin akun kalau belum punya."}</p>
+            : registering && <p>Setelah ini bukumu langsung terbuka di halaman hari ini.</p>}
+        <form onSubmit={submit}>
+            {registering && <label>Nama panggilan<input value={name} onChange={event => setName(event.target.value)} autoComplete="nickname" maxLength={60} required disabled={pending} /></label>}
+            <label>Email<input type="email" value={email} onChange={event => setEmail(event.target.value)} autoComplete="email" required disabled={pending} /></label>
+            <div className="sandi">
+                <label>{registering ? "Kata sandi, minimal 8 karakter" : "Kata sandi"}<input type={visible ? "text" : "password"} value={password} onChange={event => setPassword(event.target.value)} autoComplete={registering ? "new-password" : "current-password"} required minLength={registering ? 8 : undefined} disabled={pending} /></label>
+                <button type="button" onClick={() => setVisible(!visible)} aria-label={visible ? "Sembunyikan kata sandi" : "Lihat kata sandi"}>{visible ? "Sembunyikan" : "Lihat"}</button>
+            </div>
+            {error && <p role="alert" className="salah">{error}</p>}
+            <button type="submit" className="tombol utama" disabled={pending}>{pending ? "Sebentar, ya…" : registering ? "Bikin akun" : "Masuk"}</button>
         </form>
-        <p className="mt-6 text-center text-sm text-muted-foreground">{registering ? "Sudah punya akun? " : "Belum punya akun? "}<Link href={other} className="rounded-sm font-medium text-foreground underline">{registering ? "Masuk" : "Bikin akun"}</Link></p>
-        <div className="mt-8 flex items-center justify-center gap-2 border-t pt-5 text-xs text-muted-foreground"><Lock className="size-3.5" />Ceritamu privat. Berbagi kalau kamu mau.</div>
+        <p className="mt-5">{registering ? "Sudah punya akun? " : "Belum punya akun? "}<Link href={other}>{registering ? "Masuk" : "Bikin akun"}</Link></p>
+        {!registering && <p className="mt-2"><Link href="/forgot-password">Lupa kata sandi?</Link></p>}
     </>;
 }

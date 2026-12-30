@@ -1,36 +1,17 @@
 import type { Metadata } from "next";
-import { DM_Sans } from "next/font/google";
-import { Toaster } from "@/components/ui/sonner";
-import { ThemeProvider } from "@/components/providers/ThemeProvider";
+import { ThemeProvider } from "next-themes";
+import { albertSans, besley } from "@/components/book/fonts";
 import "./globals.css";
 
-const dmSans = DM_Sans({
-  variable: "--font-dm-sans",
-  subsets: ["latin"],
-});
-
 export const metadata: Metadata = {
-  title: "Jurnalku",
-  description: "Tempat buat cerita sehari-hari. Tulis untuk diri sendiri, bagikan kalau kamu mau.",
+    title: { default: "Jurnalku", template: "%s | Jurnalku" },
+    description: "Buku harian pribadi. Satu tahun jadi satu buku, dan kamu yang pilih tulisan mana yang dibagikan.",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
-  return (
-    <html
-      lang="id"
-      suppressHydrationWarning
-      className={`${dmSans.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-          {children}
-          <Toaster richColors position="top-right" />
-        </ThemeProvider>
-      </body>
-    </html>
-  );
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+    return <html lang="id" suppressHydrationWarning className={`${albertSans.variable} ${besley.variable} antialiased`}>
+        <body>
+            <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>{children}</ThemeProvider>
+        </body>
+    </html>;
 }

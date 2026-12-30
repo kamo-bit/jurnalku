@@ -1,6 +1,6 @@
 # Jurnalku
 
-Aplikasi jurnal pribadi berbasis Next.js, Better Auth, Drizzle, dan SQLite/Turso. Tulisan baru bersifat privat. Pemilik bisa membagikan tulisan kepada pembaca yang menerima undangan.
+Buku harian pribadi berbasis Next.js, Better Auth, Drizzle, SQLite/Turso, dan three.js. Satu tahun jadi satu buku, dan buku tahun ini terbuka di meja sebuah kamar 3D. Tulisan baru bersifat privat. Pemilik bisa membagikan tulisan kepada pembaca yang menerima undangan.
 
 ## Menjalankan lokal
 
@@ -29,6 +29,14 @@ Reset kata sandi, verifikasi email, dan undangan email memerlukan konfigurasi pe
 
 Untuk penangkapan email **lokal saja**, isi `EMAIL_TRANSPORT=file` dan `EMAIL_CAPTURE_DIR` dengan folder absolut sementara di luar repositori. File berisi tautan rahasia; jangan commit atau bagikan. Mode ini tidak aktif ketika `NODE_ENV=production`.
 
+## Tampilan
+
+- Setelah masuk, semua alamat jurnal (`/dashboard`, `/entry/...`, `/friends/...`, `/settings`) memakai satu kamar 3D yang tidak dimuat ulang saat berpindah halaman. Teman dan Pengaturan terbuka sebagai lembar di atasnya.
+- **Daftar biasa** adalah tampilan tanpa 3D dengan fungsi baca dan tulis yang sama. Tampilan ini muncul sendiri jika 3D gagal, dan bisa dipilih sebagai tampilan awal di Pengaturan.
+- Ada dua suasana, **Sore** dan **Malam**. Bawaannya mengikuti perangkat.
+- Halaman depan, akun, dan undangan memakai foto diam dari kamar yang sama, tanpa 3D.
+- Model, cahaya, dan tekstur kamar berada di `public/book/v1/` dan disimpan browser selama setahun. Jika isinya berubah, salin ke folder baru (misalnya `v2`) dan ganti alamatnya di `src/components/book/engine/kamar.js`.
+
 ## Alur dan aturan akses
 
 - Daftar → masuk → tulis jurnal → simpan otomatis atau manual → baca/edit/hapus.
@@ -36,7 +44,7 @@ Untuk penangkapan email **lokal saja**, isi `EMAIL_TRANSPORT=file` dan `EMAIL_CA
 - Pencarian mencakup judul dan teks isi yang terlihat pembaca, bukan kode HTML-nya. Kalender dan rentang tanggal mengikuti zona waktu browser, termasuk hari dengan perubahan daylight saving.
 - Undangan berlaku 72 jam dan sekali pakai. Tanpa email, siapa pun yang memiliki tautan bisa menerimanya; dengan email, akun penerima harus cocok dan emailnya terverifikasi.
 - A mengundang B berarti B dapat membaca tulisan A yang berstatus **Dibagikan**. A tidak otomatis mendapat akses ke jurnal B.
-- Halaman Teman memisahkan **Pembaca**, **Jurnal teman**, dan **Undangan**. Jurnal teman memiliki halaman baca penuh dan pagination.
+- Lembar Teman memisahkan **Jurnal teman**, **Yang bisa baca tulisanmu**, dan **Undangan yang menunggu**. Jurnal teman memiliki halaman baca penuh dan dibagi per 20 tulisan.
 - Mencabut pembaca juga membatalkan semua undangan lama yang masih aktif, termasuk tautan tanpa email. Buat undangan baru jika ingin memberikan akses kembali.
 - Menjadikan tulisan privat atau mencabut akses memblokir pembacaan berikutnya, termasuk URL langsung. Konten yang sudah dilihat atau disalin pembaca tidak dapat ditarik kembali.
 - Lupa kata sandi → email reset → buat kata sandi baru → masuk kembali. Reset mengakhiri sesi lama.
@@ -63,11 +71,11 @@ npm run build
 npm run test:http
 ```
 
-- `npm test`: 31 pemeriksaan termasuk suite induk, memakai database sementara dan email lokal. Mencakup autentikasi, verifikasi, reset, penghapusan akun, isolasi pengguna, sanitasi HTML, pencarian, pemulihan draf, metadata jurnal, penyimpanan paralel, kalender, seluruh siklus undangan, dan migrasi.
-- `npm run test:http`: 9 kelompok alur HTTP pada build produksi. Membuat server di port sementara, database baru, dan akun fiktif. Memanggil Server Actions yang benar-benar terbangun, memeriksa halaman serta hak akses, lalu membersihkan proses dan database. Jalankan build setelah mengubah kode.
+- `npm test`: 39 pemeriksaan, memakai database sementara dan email lokal. Mencakup autentikasi, verifikasi, reset, penghapusan akun, isolasi pengguna, sanitasi HTML, pencarian, pemulihan draf, metadata jurnal, penyimpanan paralel, kalender, seluruh siklus undangan, dan migrasi.
+- `npm run test:http`: 11 kelompok alur HTTP pada build produksi. Membuat server di port sementara, database baru, dan akun fiktif. Memanggil Server Actions yang benar-benar terbangun, memeriksa halaman serta hak akses, lalu membersihkan proses dan database. Jalankan build setelah mengubah kode.
 - Workflow GitHub Actions menjalankan pemeriksaan ini tanpa kredensial produksi.
 - Tes ini tidak menggantikan pemeriksaan interaksi browser di perangkat nyata dan pengiriman nyata dari domain Resend yang dikonfigurasi.
 
-Pembaruan keamanan menaikkan Next.js ke 16.5.3, Better Auth ke 1.7.32, sanitize-html ke 2.19, Zod ke 4.6.7, dan Tiptap ke 3.31. Paket CLI shadcn tidak lagi dibawa aplikasi; varian CSS Base UI berada di stylesheet lokal. Pada pemeriksaan terakhir, audit npm masih melaporkan dependensi alat pengembangan (rantai esbuild Drizzle Kit). Jangan menerapkan downgrade besar dari `npm audit fix --force` tanpa evaluasi kompatibilitas.
+Pada pemeriksaan terakhir, audit npm masih melaporkan dependensi alat pengembangan (rantai esbuild Drizzle Kit). Jangan menerapkan downgrade besar dari `npm audit fix --force` tanpa evaluasi kompatibilitas.
 
 Identitas visual dan aturan UI berada di [DESIGN.md](DESIGN.md); konteks produk berada di [PRODUCT.md](PRODUCT.md).

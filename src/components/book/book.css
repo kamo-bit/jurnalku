@@ -1,0 +1,1708 @@
+/* Gaya buku tahunan. Semuanya di dalam .book supaya nggak bercampur dengan Tailwind.
+   Kelas dan data-tempat di .book dipasang oleh engine/antarmuka.js. */
+
+.book {
+    --latar: var(--room);
+    --teks: var(--foreground);
+    --alas: var(--background);
+    --alas2: var(--muted);
+    --redup: var(--muted-foreground);
+    --utama: var(--primary);
+    --teksUtama: var(--primary-foreground);
+    --tinta: #22356e;
+    --labu: var(--destructive);
+    --fokus: var(--ring);
+    --ui: var(--font-albert-sans), "Segoe UI", sans-serif;
+    --judul: var(--font-besley), Georgia, serif;
+    --tulis: var(--font-klee-one), "Segoe Print", cursive;
+}
+
+.book * {
+    box-sizing: border-box;
+}
+
+.book [hidden] {
+    display: none !important;
+}
+
+html:has(.book) {
+    overscroll-behavior: none;
+}
+
+.book {
+    position: fixed;
+    inset: 0;
+    background: var(--latar);
+    color: var(--teks);
+    font: 500 1rem/1.4 var(--ui);
+    font-feature-settings: normal;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.book ::selection {
+    background: #bfd2ea;
+    color: #14235c;
+}
+
+/* Yang diatur globals.css untuk seluruh aplikasi, dikembalikan supaya letak huruf di kertas nggak bergeser */
+.book :is(input, [contenteditable]) {
+    caret-color: currentColor;
+}
+
+.book :is(.cetak, .isi) :is(h1, h2, h3) {
+    text-wrap: wrap;
+}
+
+.book .tuan {
+    display: contents;
+}
+
+.book a.tombol {
+    display: inline-block;
+    text-decoration: none;
+}
+
+.book button,
+.book input {
+    font: inherit;
+    color: inherit;
+}
+
+.book button {
+    background: none;
+    border: 0;
+    padding: .5rem 0;
+    cursor: pointer;
+    text-align: left;
+}
+
+.book button:disabled {
+    opacity: .4;
+    cursor: default;
+}
+
+.book :focus-visible {
+    outline: 3px solid var(--fokus);
+    outline-offset: 2px;
+    border-radius: 6px;
+}
+
+.book #kanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    cursor: grab;
+}
+
+.book #kanvas.geser {
+    cursor: grabbing;
+}
+
+.book #kanvas.ambil {
+    cursor: pointer;
+}
+
+.book #kanvas.tulis {
+    cursor: text;
+}
+
+.book[data-tempat="layar"] #kanvas,
+.book[data-tempat="tulis"] #kanvas {
+    cursor: default;
+}
+
+.book .tombol {
+    min-height: 2.75rem;
+    padding: .5rem 1.05rem;
+    background: var(--alas);
+    color: var(--teks);
+    border-radius: 6px;
+    white-space: nowrap;
+}
+
+.book .tombol:not(.utama):hover:not(:disabled) {
+    background: var(--alas2);
+}
+
+.book .tombol[aria-expanded="true"] {
+    background: var(--alas2);
+}
+
+.book .tombol.utama {
+    background: var(--utama);
+    color: var(--teksUtama);
+    font-weight: 600;
+}
+
+.book .tombol.utama:hover {
+    filter: brightness(1.18);
+}
+
+.dark .book .atas .tombol:not(.utama) {
+    background: #37483f;
+}
+
+.dark .book .atas .tombol:not(.utama):hover {
+    background: #46594f;
+}
+
+.book .tombol svg {
+    display: block;
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.book .atas {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .7rem 1.25rem;
+    pointer-events: none;
+}
+
+.book .atas > * {
+    pointer-events: auto;
+}
+
+.book .merek {
+    margin: 0 auto 0 0;
+    font: 600 1.5rem/2.75rem var(--judul);
+}
+
+.book[data-tempat="tulis"] .atas {
+    display: none;
+}
+
+.book[data-tempat="layar"] .merek {
+    visibility: hidden;
+}
+
+.dark .book[data-tempat="awal"] .merek {
+    color: #fffaf0;
+    text-shadow: 0 1px 10px rgba(24, 14, 6, .55);
+}
+
+.book .bawah {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 5;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: .5rem;
+    padding: 0 .75rem max(.85rem, env(safe-area-inset-bottom));
+    pointer-events: none;
+}
+
+.book .bawah > * {
+    pointer-events: auto;
+}
+
+.book .halaman {
+    display: flex;
+    align-items: center;
+    background: var(--alas);
+    border-radius: 6px;
+}
+
+.book .halaman .tombol {
+    padding-inline: .75rem;
+    background: none;
+}
+
+.book #letak {
+    min-width: 9.5rem;
+    text-align: center;
+}
+
+.book .status {
+    display: grid;
+    align-content: center;
+    min-width: 6.5rem;
+    padding: .5rem;
+    text-align: center;
+}
+
+.book .bawah .status:not(:empty) {
+    background: var(--alas);
+    border-radius: 6px;
+}
+
+.book .lompat {
+    position: fixed;
+    z-index: 9;
+    left: 1rem;
+    top: -5rem;
+    padding: .7rem 1rem;
+    background: var(--utama);
+    color: var(--teksUtama);
+    border-radius: 6px;
+}
+
+.book .lompat:focus {
+    top: .7rem;
+}
+
+.book.mode-daftar .lompat {
+    display: none;
+}
+
+.book #menu {
+    position: fixed;
+    z-index: 6;
+    top: 4.1rem;
+    right: 1.25rem;
+    width: 17rem;
+    max-height: calc(100dvh - 5rem);
+    overflow: auto;
+    padding: .6rem 0;
+    background: var(--alas);
+    border-radius: 8px;
+    box-shadow: 0 .8rem 2.2rem rgba(18, 32, 24, .30);
+}
+
+.book #menu > button {
+    display: block;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: .5rem 1.1rem;
+}
+
+.book #menu button:hover {
+    background: var(--alas2);
+}
+
+.book #menu p {
+    margin: 0;
+    padding: .3rem 1.1rem .2rem;
+    color: var(--redup);
+    font-size: .92rem;
+}
+
+.book #menu hr {
+    margin: .5rem 0;
+    border: 0;
+    border-top: 1px solid color-mix(in srgb, var(--teks) 18%, transparent);
+}
+
+.book #menu .tahun,
+.book #menu .bln {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 .3rem;
+    padding: 0 .6rem .3rem;
+}
+
+.book #menu .bln {
+    grid-template-columns: repeat(4, 1fr);
+}
+
+.book #menu .tahun button,
+.book #menu .bln button {
+    min-height: 2.75rem;
+    padding: .4rem .5rem;
+    border-radius: 5px;
+}
+
+.book #menu .bln button {
+    text-align: center;
+}
+
+.book #menu .tahun button {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    font: 600 1.1rem/1 var(--judul);
+}
+
+.book #menu .tahun i {
+    width: 1.15rem;
+    height: 1.6rem;
+    border-radius: 1px 3px 3px 1px;
+    background: linear-gradient(90deg, rgba(0, 0, 0, .28) 0 .18rem, transparent .18rem) var(--s);
+}
+
+.book #menu .tahun [aria-current] {
+    background: var(--alas2);
+}
+
+.book #label {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 4;
+    padding: .35rem .7rem;
+    background: var(--utama);
+    color: var(--teksUtama);
+    border-radius: 5px;
+    pointer-events: none;
+    white-space: nowrap;
+}
+
+:root:not(.dark) .book[data-tempat="awal"] #petunjuk {
+    color: #0c1610;
+}
+
+.book #petunjuk {
+    font-weight: 600;
+    position: fixed;
+    z-index: 2;
+    left: 50%;
+    bottom: 1.5rem;
+    translate: -50% 0;
+    margin: 0;
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+    text-align: center;
+    text-wrap: balance;
+    transition: opacity .6s;
+}
+
+.book #petunjuk.pergi,
+.book:not([data-tempat="rumah"], [data-tempat="awal"]) #petunjuk {
+    opacity: 0;
+}
+
+.book:is([data-tempat="awal"], [data-tempat="rumah"]) #petunjuk {
+    bottom: calc(max(.85rem, env(safe-area-inset-bottom)) + 3.2rem);
+}
+
+.book:is([data-tempat="awal"], [data-tempat="rumah"]) #tulis {
+    display: none;
+}
+
+.book #toast {
+    position: fixed;
+    z-index: 9;
+    left: 50%;
+    bottom: 5rem;
+    translate: -50% 0;
+    width: max-content;
+    max-width: min(calc(100vw - 2rem), 34rem);
+    padding: .6rem 1rem;
+    background: var(--utama);
+    color: var(--teksUtama);
+    border-radius: 6px;
+}
+
+/* Layar muat: sampul jurnal tahun ini, titik bulannya terisi selama memuat */
+
+.book #muat {
+    position: fixed;
+    z-index: 8;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 1.4rem;
+    background: var(--latar);
+    transition: opacity .55s;
+}
+
+.book #muat.pergi {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.book #muatSampul {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: min(50vh, 24rem);
+    aspect-ratio: .1765 / .252;
+    padding-top: 11.5%;
+    border-radius: 3px 9px 9px 3px;
+    background: linear-gradient(90deg, rgba(0, 0, 0, .26) 0 5%, rgba(255, 255, 255, .07) 5.6%, transparent 9%) #22503a;
+    box-shadow: 0 1.2rem 2.4rem rgba(18, 32, 24, .34);
+    color: #ecdcae;
+    font: 600 2rem/1.1 var(--judul);
+}
+
+.book #muatSampul b {
+    font-size: 4.3rem;
+    line-height: 1.15;
+}
+
+.book #muatTitik {
+    display: flex;
+    gap: .42rem;
+    margin-top: 1.1rem;
+}
+
+.book #muatTitik i {
+    width: .52rem;
+    height: .52rem;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    transition: background .3s;
+}
+
+.book #muatTitik .isi {
+    background: currentColor;
+}
+
+.book #muat p {
+    margin: 0;
+    padding: 0 1.25rem;
+    text-align: center;
+}
+
+.book #tulisDulu {
+    visibility: hidden;
+}
+
+.book #muat.siap #tulisDulu {
+    visibility: visible;
+}
+
+.book #datar:not([hidden]) ~ #muat {
+    z-index: 1;
+}
+
+.book .muat-tombol {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .5rem;
+    min-height: 2.75rem;
+}
+
+.book #muat #muatKata {
+    max-width: 30rem;
+    text-wrap: balance;
+}
+
+/* Bagian buku gagal diunduh, atau halaman berikutnya masih dibuka */
+.book .gagal {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 1rem;
+    padding: 1.25rem;
+    background: var(--latar);
+    text-align: center;
+}
+
+.book .gagal p {
+    margin: 0;
+}
+
+.book .menunggu {
+    position: fixed;
+    z-index: 9;
+    left: 50%;
+    bottom: 5rem;
+    translate: -50% 0;
+    margin: 0;
+    padding: .6rem 1rem;
+    background: var(--utama);
+    color: var(--teksUtama);
+    border-radius: 6px;
+    animation: menyusul 0s .4s both;
+}
+
+@keyframes menyusul {
+    from {
+        visibility: hidden;
+    }
+    to {
+        visibility: visible;
+    }
+}
+
+.book .atas .tombol.tunda,
+.dark .book .atas .tombol.tunda {
+    color: var(--labu);
+}
+
+.book #sisaDaftar {
+    padding: 1.5rem 0 0;
+}
+
+.book #sisaDaftar:empty {
+    display: none;
+}
+
+.book #isiPapan .sisa {
+    margin: 0;
+    padding: .8rem .5rem;
+    color: var(--redup);
+}
+
+.book .redup {
+    color: var(--redup);
+}
+
+/* Pertanyaan yang harus dijawab: dua versi tulisan, atau sesi yang sudah berakhir */
+.book #pilihan {
+    width: min(34rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    padding: 1.5rem;
+    overflow: auto;
+    border: 0;
+    border-radius: 8px;
+    background: var(--alas);
+    color: var(--teks);
+}
+
+.book #pilihan::backdrop {
+    background: rgba(18, 32, 24, .34);
+}
+
+.book #pilihan h2 {
+    margin: 0 0 .6rem;
+    font: 600 1.5rem/1.25 var(--judul);
+}
+
+.book #pilihan h2:focus {
+    outline: none;
+}
+
+.book #pilihan p {
+    margin: 0 0 .9rem;
+}
+
+.book #pilihan .versi {
+    margin-bottom: 1.1rem;
+}
+
+.book #pilihan .versi h3 {
+    margin: 0 0 .2rem;
+    color: var(--redup);
+    font: 600 1rem/1.4 var(--ui);
+}
+
+.book #pilihan .tombolan {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+.book #pilihan .tombol:not(.utama) {
+    background: var(--alas2);
+}
+
+/* Halaman buku. Dipakai dua kali: salinan ukur yang tersembunyi dan tempat menulis di atas halaman 3D */
+
+.book .cetak {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--hw);
+    height: calc(var(--ha) + var(--tinggi));
+    padding: var(--ha) var(--hm) 0;
+    column-width: calc(var(--hw) - 2 * var(--hm));
+    column-gap: calc(2 * var(--hm));
+    column-fill: auto;
+    orphans: 2;
+    widows: 2;
+    color: var(--tinta);
+    --tulis: var(--font-klee-book), "Segoe Print", cursive;
+    font: 400 22px/var(--bar) var(--tulis);
+    --tinta: #14235c;
+    overflow-wrap: break-word;
+    font-synthesis: weight style;
+}
+
+.book .cetak * {
+    margin: 0;
+}
+
+.book .cetak .sela {
+    height: 1px;
+    break-after: column;
+}
+
+.book .cetak .muka {
+    height: var(--tinggi);
+    padding-top: calc(var(--bar) * 6);
+    text-align: center;
+    color: #1f3329;
+    font: 500 17px/var(--bar) var(--ui);
+}
+
+.book .cetak .muka .tahun {
+    font: 600 112px/calc(var(--bar) * 4) var(--judul);
+}
+
+.book .cetak .bulan {
+    break-before: column;
+}
+
+.book .cetak h2 {
+    height: calc(var(--bar) * 2);
+    font: 600 42px/calc(var(--bar) * 2) var(--judul);
+    color: #1f3329;
+    break-after: avoid;
+}
+
+.book .cetak .hari {
+    display: grid;
+    grid-template-columns: repeat(16, 1fr);
+    padding: 0;
+    margin-bottom: var(--bar);
+    list-style: none;
+    color: #3f5047;
+    font: 500 15px/var(--bar) var(--ui);
+    text-align: center;
+    break-inside: avoid;
+    break-after: avoid;
+}
+
+.book .cetak .hari .ada {
+    color: #1f2a1c;
+    font-weight: 600;
+}
+
+.book .cetak article {
+    padding-bottom: var(--bar);
+}
+
+/* Tanggal selalu sehalaman dengan judul dan awal tulisannya. Dua baris yang dipesan menjaga tulisan yang masih kosong */
+
+.book .cetak .tgl {
+    margin-bottom: calc(var(--bar) * -2);
+    padding-bottom: calc(var(--bar) * 2);
+    color: #22306a;
+    font: 400 20px/var(--bar) var(--tulis);
+    break-inside: avoid;
+    break-after: avoid;
+    pointer-events: none;
+}
+
+.book .cetak .kini .tgl {
+    margin-bottom: calc(var(--bar) * -6);
+    padding-bottom: calc(var(--bar) * 6);
+    color: #14235c;
+    font-size: 25px;
+}
+
+.book .cetak .bagi {
+    margin-left: .7em;
+    color: #7a2405;
+    font: 600 18px/1 var(--ui);
+}
+
+.book .cetak .judul {
+    font: 400 28px/var(--bar) var(--tulis);
+    break-after: avoid;
+}
+
+.book .cetak .isi p + p {
+    text-indent: 1.4em;
+}
+
+.book .cetak .isi blockquote {
+    padding-left: 18px;
+}
+
+/* Format tulisan yang sama dengan editor Jurnalku */
+
+.book :is(.cetak, #datar, .bacaan) .isi ul {
+    padding-left: 26px;
+    list-style: none;
+}
+
+.book :is(.cetak, #datar, .bacaan) .isi ol {
+    padding-left: 34px;
+    list-style: decimal;
+}
+
+.book :is(.cetak, #datar, .bacaan) .isi :is(u, a) {
+    color: inherit;
+    text-decoration: underline 1.6px;
+    text-underline-offset: 3px;
+    text-decoration-skip-ink: none;
+}
+
+.book :is(.cetak, #datar, .bacaan) .isi s {
+    text-decoration: line-through 1.6px;
+}
+
+.book :is(.cetak, #datar, .bacaan) .isi :is(h1, h2, h3) {
+    height: auto;
+    margin: 0;
+    padding: 0;
+    color: inherit;
+    font: 600 1.16em/var(--bar) var(--tulis);
+    break-after: avoid;
+}
+
+.book :is(.cetak, #datar, .bacaan) .isi h1 {
+    font-size: 1.27em;
+}
+
+.book .cetak .isi :is(h1, h2, h3) {
+    font-weight: 400 !important;
+}
+
+.book :is(.cetak, #datar, .bacaan) .isi :is(pre, code) {
+    font: inherit;
+    white-space: pre-wrap;
+}
+
+.book :is(.cetak, #datar, .bacaan) .isi hr {
+    height: var(--bar);
+    margin: 0;
+    border: 0;
+    background: linear-gradient(currentColor, currentColor) 50% 50% / 40% 1.6px no-repeat;
+}
+
+.book #cetakan {
+    visibility: hidden;
+    position: fixed;
+    z-index: -1;
+    pointer-events: none;
+}
+
+.book #lembar {
+    position: fixed;
+    z-index: 2;
+    left: 0;
+    top: 0;
+    width: calc(var(--hw) * 2);
+    height: var(--hh);
+    overflow: clip;
+    transform-origin: 0 0;
+    pointer-events: none;
+    opacity: 0;
+}
+
+.book.menulis #lembar {
+    pointer-events: auto;
+}
+
+.book #lembar .cetak {
+    transform-origin: 0 0;
+}
+
+.book #lembar .judul,
+.book #lembar .isi {
+    -webkit-text-stroke: .4px currentColor;
+}
+
+.book #lembar .isi :is(strong, b) {
+    -webkit-text-stroke: 1.5px currentColor;
+}
+
+.book #lembar .is-empty {
+    -webkit-text-stroke: 0;
+}
+
+.book #lembar .hari .ada {
+    background: radial-gradient(circle closest-side, #e3b54a 90%, transparent 97%);
+}
+
+.book #lembar .isi li,
+.book #datar .isi li,
+.book .bacaan .isi li {
+    position: relative;
+}
+
+.book #lembar .isi ul > li::before,
+.book #datar .isi ul > li::before,
+.book .bacaan .isi ul > li::before {
+    content: "";
+    position: absolute;
+    left: -16px;
+    top: calc(var(--bar) * .54 - 3px);
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.book #lembar blockquote,
+.book #datar blockquote,
+.book .bacaan blockquote {
+    box-shadow: inset 2.5px 0 0 currentColor;
+}
+
+.book [contenteditable] {
+    outline: none;
+    caret-color: #b8461a;
+}
+
+.book .is-empty::before {
+    content: attr(data-ph);
+    opacity: .55;
+    float: left;
+    height: 0;
+    text-indent: 0;
+    pointer-events: none;
+}
+
+.book .baru .is-empty::before {
+    font-size: var(--tanya);
+    line-height: var(--bar);
+    opacity: .7;
+}
+
+.book #cetakan .is-empty::before {
+    content: none;
+}
+
+.book .cetak .judul:empty {
+    min-height: var(--bar);
+}
+
+.book mark {
+    background: #ffd968;
+    color: inherit;
+}
+
+.book .laci {
+    position: fixed;
+    z-index: 7;
+    left: 50%;
+    bottom: calc(max(.85rem, env(safe-area-inset-bottom)) + 3.25rem);
+    translate: -50% 0;
+    width: max-content;
+    max-width: calc(100vw - 1rem);
+    padding: .4rem;
+    background: var(--alas);
+    border-radius: 8px;
+    box-shadow: 0 .6rem 2rem rgba(18, 32, 24, .32);
+}
+
+.book .laci {
+    max-height: calc(100dvh - 5.5rem);
+    overflow: auto;
+}
+
+.book .laci .baris {
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+}
+
+.book .laci [aria-pressed="true"] {
+    background: var(--utama);
+    color: var(--teksUtama);
+}
+
+.book .laci [aria-pressed="true"]:hover {
+    background: var(--utama);
+}
+
+.book .laci button {
+    min-height: 2.75rem;
+    padding: .4rem .9rem;
+    border-radius: 5px;
+}
+
+.book .laci button:hover {
+    background: var(--alas2);
+}
+
+.book .laci.lain {
+    width: min(23rem, 100vw - 1rem);
+}
+
+.book .laci.lain {
+    padding: .9rem;
+}
+
+.book .laci.lain button {
+    display: block;
+    width: 100%;
+    background: var(--alas2);
+    font-weight: 600;
+    text-align: center;
+}
+
+.book .laci.lain button:hover {
+    filter: brightness(.95);
+}
+
+.book .laci.lain button + button {
+    margin-top: .5rem;
+}
+
+.book .laci p {
+    margin: 0;
+    padding: .4rem 0 .8rem;
+    color: var(--redup);
+    font-size: .92rem;
+}
+
+.book .laci label {
+    display: block;
+}
+
+.book .laci button + label {
+    margin-top: .8rem;
+}
+
+.book .laci.lain [data-act="bagi"] {
+    margin-top: 1rem;
+}
+
+.book .laci.lain label + button {
+    margin-top: .5rem;
+}
+
+.book .laci input {
+    display: block;
+    width: 100%;
+    min-height: 2.75rem;
+    margin-top: .25rem;
+    padding: .4rem .7rem;
+    background: transparent;
+    border: 1.5px solid var(--redup);
+    border-radius: 5px;
+}
+
+.book .laci.lain .hapus {
+    margin-top: .8rem;
+    background: none;
+    color: var(--labu);
+}
+
+.book .laci h2 {
+    margin: 0;
+    font: 600 1.1rem/1.4 var(--ui);
+}
+
+.book .laci.lain .utama {
+    background: var(--utama);
+    color: var(--teksUtama);
+}
+
+/* Teman dan Pengaturan: lembar di sisi kanan, seluruh layar di ponsel */
+
+.book .sheet {
+    position: fixed;
+    inset: 0 0 0 auto;
+    width: min(31rem, 100vw);
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0 2rem 3rem;
+    border: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: var(--alas);
+    color: var(--teks);
+}
+
+.book .sheet {
+    scroll-padding: 5rem 0 7rem;
+}
+
+.book .sheet::backdrop {
+    background: rgba(18, 32, 24, .34);
+}
+
+.book .sheet > header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    margin: 0 -2rem;
+    padding: 1.1rem 2rem .7rem;
+    background: var(--alas);
+}
+
+.book .sheet h2 {
+    flex: 1;
+    margin: 0;
+    font: 600 1.9rem/1.2 var(--judul);
+}
+
+.book .sheet h3 {
+    margin: 2.4rem 0 .3rem;
+    font: 600 1.15rem/1.4 var(--ui);
+}
+
+.book .sheet p {
+    margin: 0 0 .8rem;
+    text-wrap: pretty;
+}
+
+.book .sheet .redup {
+    color: var(--redup);
+}
+
+.book .sheet .tombol:not(.utama) {
+    background: var(--alas2);
+}
+
+.book .sheet .tombol:not(.utama):hover {
+    filter: brightness(.95);
+}
+
+.book .sheet .hapus {
+    color: var(--labu);
+}
+
+.book .sheet ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.book .sheet .keterangan {
+    margin-top: .5rem;
+}
+
+.book .sheet p a {
+    text-decoration: underline;
+    text-underline-offset: .2em;
+}
+
+.book .sheet .tag {
+    margin: .4rem 0 0;
+}
+
+.book .sheet .orang {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .3rem .75rem;
+    padding: .55rem 0;
+}
+
+.book .sheet .orang > span {
+    flex: 1 1 11rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.book .sheet .orang small {
+    display: block;
+    color: var(--redup);
+    font-size: .92rem;
+}
+
+.book .sheet .orang .yakin {
+    flex: 1 0 100%;
+    padding: .2rem 0 .5rem;
+}
+
+.book .sheet .jurnal {
+    display: flex;
+    align-items: center;
+    gap: .9rem;
+    width: 100%;
+    min-height: 3.2rem;
+    padding: .5rem .6rem;
+    margin-inline: -.6rem;
+    border-radius: 6px;
+}
+
+.book .sheet .jurnal:hover {
+    background: var(--alas2);
+}
+
+.book .sheet .jurnal i {
+    flex: none;
+    width: 1.5rem;
+    height: 2.1rem;
+    border-radius: 1px 3px 3px 1px;
+    background: linear-gradient(90deg, rgba(0, 0, 0, .28) 0 .22rem, transparent .22rem) var(--s);
+}
+
+.book .sheet .jurnal small {
+    display: block;
+    color: var(--redup);
+    font-size: .92rem;
+}
+
+.book .sheet label {
+    display: block;
+    margin-top: .9rem;
+}
+
+.book .sheet input:not([type="radio"]) {
+    display: block;
+    width: 100%;
+    min-height: 2.75rem;
+    margin-top: .25rem;
+    padding: .4rem .8rem;
+    background: transparent;
+    border: 1.5px solid var(--redup);
+    border-radius: 6px;
+}
+
+.book .sheet input:disabled {
+    opacity: .7;
+}
+
+.book .sheet .tombolan {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-top: .9rem;
+}
+
+.book .sheet fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.book .sheet fieldset + fieldset {
+    margin-top: 1.1rem;
+}
+
+.book .sheet legend {
+    padding: 0;
+}
+
+.book .sheet .pilih {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
+    margin-top: .35rem;
+}
+
+.book .sheet .pilih label {
+    position: relative;
+    margin: 0;
+}
+
+.book .sheet .pilih input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.book .sheet .pilih span {
+    display: block;
+    min-height: 2.75rem;
+    padding: .65rem 1rem;
+    background: var(--alas2);
+    border-radius: 6px;
+}
+
+.book .sheet .pilih :checked + span {
+    background: var(--utama);
+    color: var(--teksUtama);
+    font-weight: 600;
+}
+
+.book .sheet .pilih :focus-visible + span {
+    outline: 3px solid var(--fokus);
+    outline-offset: 2px;
+}
+
+.book #kabar {
+    position: sticky;
+    bottom: -2rem;
+    margin: 1.5rem 0 0 !important;
+    padding: .7rem 1rem;
+    background: var(--utama);
+    color: var(--teksUtama);
+    border-radius: 6px;
+}
+
+.book #kabar:empty {
+    display: none;
+}
+
+.book .bacaan {
+    --bar: 2rem;
+    margin: 1.6rem 0 0;
+}
+
+.book .bacaan .tgl {
+    margin: 0 !important;
+    color: var(--redup);
+}
+
+.book .bacaan .isi,
+.book .bacaan h3.judul {
+    margin: 0 !important;
+    color: #22356e;
+    font: 400 1.25rem/var(--bar) var(--tulis) !important;
+}
+
+.book .bacaan h3.judul {
+    font-weight: 600 !important;
+    font-size: 1.45rem !important;
+}
+
+.book .bacaan .isi > * {
+    margin: 0 !important;
+}
+
+.dark .book .bacaan :is(.isi, h3.judul) {
+    color: #cfd9ff;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .book .sheet[open] {
+        animation: geserMasuk .28s cubic-bezier(.2, .8, .3, 1);
+    }
+    @keyframes geserMasuk {
+        from {
+            transform: translateX(3rem);
+            opacity: 0;
+        }
+    }
+}
+
+/* Layar kecil: halamannya lebih kecil, hurufnya relatif lebih besar */
+
+.book.satu #lembar {
+    width: var(--hw);
+}
+
+.book.kecil .cetak {
+    font-size: 19px;
+}
+
+.book.kecil .cetak .judul {
+    font-size: 23px;
+}
+
+.book.kecil .cetak h2 {
+    font-size: 34px;
+}
+
+.book.kecil .cetak .hari {
+    font-size: 12px;
+}
+
+.book.kecil .cetak .muka .tahun {
+    font-size: 84px;
+}
+
+.book.kecil .cetak .tgl {
+    font-size: 17px;
+}
+
+.book.kecil .cetak .bagi {
+    font-size: 15px;
+}
+
+.book.kecil .cetak .kini .tgl {
+    font-size: 21px;
+}
+
+/* Layar komputer */
+
+.book #papan {
+    position: fixed;
+    z-index: 2;
+    left: 0;
+    top: 0;
+    transform-origin: 0 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--alas);
+    border-radius: 10px;
+    overflow: hidden;
+    opacity: 0;
+}
+
+.book .papan-atas {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: .8rem;
+    padding: .8rem 1rem .6rem;
+}
+
+.book input[type="search"] {
+    flex: 1;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: .5rem .9rem;
+    background: transparent;
+    border: 1.5px solid var(--redup);
+    border-radius: 6px;
+}
+
+.book input[type="search"]::placeholder {
+    color: var(--redup);
+    opacity: 1;
+}
+
+.book #pilihTahun {
+    display: flex;
+    align-items: center;
+}
+
+.book #pilihTahun button {
+    padding: .6rem .7rem;
+}
+
+.book #pilihTahun svg {
+    display: block;
+    width: 1.2rem;
+    height: 1.2rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.book #tahunPapan {
+    margin: 0;
+    min-width: 4.4rem;
+    text-align: center;
+    font: 600 1.5rem/1 var(--judul);
+}
+
+.book #jumlah:not(:empty) {
+    white-space: nowrap;
+}
+
+.book #isiPapan {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: .2rem 1rem 1rem;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+}
+
+.book .kalender {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(13.2rem, 1fr));
+    gap: .45rem 1.6rem;
+}
+
+.book .kalender h3 {
+    margin: 0;
+    font: 600 1rem/1.4 var(--ui);
+}
+
+.book .kotak {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    font-size: .85rem;
+    line-height: 1.4rem;
+    text-align: center;
+}
+
+.book .kotak span {
+    color: var(--redup);
+}
+
+.book .kotak button {
+    padding: 0;
+    text-align: center;
+    border-radius: 50%;
+    width: 1.4rem;
+    height: 1.4rem;
+    justify-self: center;
+}
+
+.book .kotak .ada {
+    background: #e3b54a;
+    color: #2a1f0a;
+    font-weight: 600;
+}
+
+.book .kotak .ada:hover {
+    background: #f1ca6d;
+}
+
+.book .kotak .ini {
+    box-shadow: 0 0 0 2px var(--teks);
+}
+
+.book .teks {
+    color: var(--tulisTeks, #22356e);
+    font: 400 1.08rem/1.65rem var(--tulis);
+}
+
+.book .teks b {
+    display: block;
+    font-weight: 600;
+    font-size: 1.2rem;
+}
+
+.dark .book .teks {
+    --tulisTeks: #cfd9ff;
+}
+
+.dark .book mark {
+    color: #22356e;
+}
+
+.book .cetak mark {
+    color: inherit;
+}
+
+.book #isiPapan ol,
+.book .daftar ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.book #isiPapan li button {
+    display: block;
+    width: 100%;
+    padding: .55rem .5rem;
+    border-radius: 6px;
+}
+
+.book #isiPapan li button:hover {
+    background: var(--alas2);
+}
+
+.book #isiPapan .tgl {
+    display: block;
+    color: var(--redup);
+    font-size: .92rem;
+}
+
+/* Daftar biasa */
+
+.book .daftar {
+    display: none;
+}
+
+.book.mode-daftar .daftar {
+    display: block;
+    position: fixed;
+    inset: 0;
+    overflow: auto;
+    padding: 5rem max(1.25rem, calc(50vw - 21rem)) 5rem;
+    background: var(--alas);
+}
+
+.book.mode-daftar #kanvas,
+.book.mode-daftar #bukaCari {
+    display: none;
+}
+
+.book.mode-daftar .atas {
+    background: var(--alas);
+}
+
+.book.mode-daftar .atas .tombol:not(.utama) {
+    background: var(--alas2);
+}
+
+.book .kosong {
+    margin: 0;
+    padding: 1.5rem 0;
+}
+
+.book .daftar .kosong {
+    font-size: 1.15rem;
+}
+
+.book .daftar .kosong + .tombol {
+    background: var(--utama);
+    color: var(--teksUtama);
+    font-weight: 600;
+}
+
+.book .daftar input {
+    width: 100%;
+}
+
+.book .daftar h2 {
+    margin: 0;
+    padding: 2rem 0 .4rem;
+    font: 600 1.6rem/1.2 var(--judul);
+    scroll-margin-top: 3.6rem;
+}
+
+.book .daftar li button {
+    display: grid;
+    grid-template-columns: 5rem 1fr;
+    gap: 0 1rem;
+    width: 100%;
+    padding: .65rem 0;
+}
+
+.book .daftar .tgl {
+    color: var(--redup);
+    line-height: 1.65rem;
+}
+
+.book .daftar li button:hover .teks {
+    text-decoration: underline;
+    text-underline-offset: .2em;
+    text-decoration-thickness: 1.5px;
+}
+
+.book #datar {
+    position: fixed;
+    inset: 0;
+    z-index: 6;
+    overflow: auto;
+    padding: 1.5rem max(1.25rem, calc(50vw - 19rem)) 6rem;
+    background: #f7f6f1;
+    color: #22356e;
+    --bar: 2rem;
+    font: 400 1.3rem/var(--bar) var(--tulis);
+    outline: none;
+}
+
+.book #datar .tgl {
+    margin: 0;
+    color: #56645b;
+    font: 500 1rem/2rem var(--ui);
+}
+
+.book #datar .bagi {
+    margin-left: .8em;
+    color: #a83e14;
+}
+
+.book #datar .judul {
+    margin: 0;
+    font: 600 1.7rem/2.4rem var(--tulis);
+}
+
+.book #datar .isi {
+    min-height: 50vh;
+}
+
+.book #datar .isi > * {
+    margin: 0;
+}
+
+.book :is(#datar, .bacaan) blockquote {
+    padding-left: 18px;
+}
+
+.book #datar .alat {
+    position: fixed;
+    inset: auto 0 0;
+    display: flex;
+    justify-content: center;
+    gap: .5rem;
+    padding: .6rem .75rem max(.85rem, env(safe-area-inset-bottom));
+    color: #1f3329;
+    font: 500 1rem/1.4 var(--ui);
+}
+
+.book #datar .tombol:not(.utama) {
+    background: #dfe5d8;
+    color: #1f3329;
+}
+
+.book #datar .status:not(:empty) {
+    background: #dfe5d8;
+    border-radius: 6px;
+}
+
+.book.satu[data-tempat="awal"] #petunjuk {
+    display: none;
+}
+
+@media (max-height: 560px) {
+    .book[data-tempat="awal"] #petunjuk {
+        display: none;
+    }
+    .book[data-tempat="buku"] .merek {
+        visibility: hidden;
+    }
+}
+
+@media (max-width: 760px) {
+    .book .atas {
+        padding: .55rem .75rem;
+    }
+    .book .merek {
+        font-size: 1.3rem;
+    }
+    .book #tulis {
+        position: fixed;
+        left: 50%;
+        bottom: max(1rem, env(safe-area-inset-bottom));
+        translate: -50% 0;
+    }
+    .book[data-tempat]:not([data-tempat="daftar"]) #tulis {
+        display: none;
+    }
+    .book #menu {
+        top: 3.8rem;
+        right: .75rem;
+    }
+    .book .bawah {
+        gap: .4rem;
+    }
+    .book .bawah .tombol {
+        padding-inline: .8rem;
+    }
+    .book .halaman .tombol {
+        padding-inline: .6rem;
+    }
+    .book #letak {
+        min-width: 7.6rem;
+        font-size: .95rem;
+    }
+    .book .status {
+        min-width: 5.4rem;
+        font-size: .92rem;
+    }
+    .book input[type="search"],
+    .book .laci input {
+        font-size: 16px;
+    }
+    .book .papan-atas {
+        gap: .3rem;
+        padding: .6rem .7rem .4rem;
+    }
+    .book #isiPapan {
+        padding-inline: .8rem;
+    }
+    .book .kalender {
+        grid-template-columns: 1fr;
+    }
+    .book .kotak {
+        font-size: 1rem;
+        line-height: 2.5rem;
+    }
+    .book .kotak button {
+        width: 2.5rem;
+        height: 2.5rem;
+    }
+    .book #tahunPapan {
+        min-width: 3.4rem;
+        font-size: 1.25rem;
+    }
+    .book #pilihTahun button {
+        padding: .7rem .45rem;
+    }
+    .book .daftar li button {
+        grid-template-columns: 4rem 1fr;
+    }
+    .book .laci .baris button {
+        padding-inline: .6rem;
+    }
+    .book .sheet {
+        padding-inline: 1.25rem;
+    }
+    .book .sheet > header {
+        margin-inline: -1.25rem;
+        padding-inline: 1.25rem;
+    }
+    .book .sheet input {
+        font-size: 16px;
+    }
+}

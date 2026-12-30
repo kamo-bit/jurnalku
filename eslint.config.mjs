@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Design experiments kept on this machine only; they bundle third-party code.
+    "prototypes/**",
+    // Third-party texture decoder, copied unchanged from three.js.
+    "public/book/**",
   ]),
 ]);
 

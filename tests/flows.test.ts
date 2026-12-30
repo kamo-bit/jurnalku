@@ -9,7 +9,6 @@ import { eq } from "drizzle-orm";
 import * as schema from "../src/lib/db/schema";
 import * as v from "../src/lib/validation";
 import { internalDestination } from "../src/lib/navigation";
-import { htmlToText } from "../src/lib/plain-text";
 import { reconcileDraft } from "../src/lib/draft";
 
 test("Jurnalku: account, journal, sharing, and migration regressions", async t => {
@@ -68,7 +67,7 @@ test("Jurnalku: account, journal, sharing, and migration regressions", async t =
     });
     await t.test("runtime schemas reject malformed data and normalize tags", () => {
       for (const input of [null, { content: [] }, { content: "ok", tags: [1] }, { content: "ok", createdAt: "garbage" }, { content: "ok", title: "x".repeat(301) }]) assert.throws(() => v.validate(v.createEntrySchema, input));
-      for (const page of [-1, 0, 1.2, "1", 10001]) assert.throws(() => v.validate(v.entriesSchema, { page }));
+      for (const page of [-1, 0, 1.2, "1", 10001]) assert.throws(() => v.validate(v.friendEntriesSchema, { friendId: "f", page }));
       assert.throws(() => v.validate(v.privacySchema, { entryId: "e", nextStatus: "PUBLIC" }));
       assert.throws(() => v.validate(v.emailInviteSchema, { email: "x@y" }));
       assert.throws(() => v.validate(v.decisionSchema, { token: "" }));
@@ -112,36 +111,6 @@ test("Jurnalku: account, journal, sharing, and migration regressions", async t =
       await Promise.all(ids.map(({ id }) => q.updateEntry(owner.user.id, id, "Updated", "<p>Saved</p>", ["updated"])));
       for (const { id } of ids) { assert.equal((await q.getEntryWithTags(owner.user.id, id))?.tags[0].name, "updated"); await q.deleteEntry(owner.user.id, id); }
     });
-    await t.test("search finds body, tag filters work, and calendar follows reader timezone", async () => {
-      assert.equal((await q.getEntries(owner.user.id, { search: "memory" }))[0]?.id, entryId);
-      assert.equal((await q.getEntries(owner.user.id, { tag: "memory" })).length, 1);
-      assert.equal((await q.getEntries(owner.user.id, { date: "2026-10-09T15:00:00Z", dateEnd: "2026-10-10T15:00:00Z" })).length, 1);
-      assert.deepEqual(await q.getCalendarEntryDays(owner.user.id, { month: 10, year: 2026, rangeStart: "2026-09-30T15:00:00Z", rangeEnd: "2026-10-31T15:00:00Z", timeZone: "Asia/Tokyo" }), [10]);
-    });
-    await t.test("search matches the text a reader sees, not markup, and paginates", async () => {
-      const writer = await signup("searcher");
-      const titles = async (search: string, page = 1) => (await q.getEntries(writer.user.id, { search, page })).map(entry => entry.title);
-      const at = (minute: number) => new Date(Date.UTC(2026, 9, 1, 0, minute));
-      await q.createEntry(writer.user.id, "Formatted", "<p>Hello <strong>world</strong></p>", [], at(1));
-      await q.createEntry(writer.user.id, "Ampersand", "<p>coffee & tea</p>", [], at(2));
-      await q.createEntry(writer.user.id, "Split word", "<p>un<em>believ</em>able</p><p>next line</p>", [], at(3));
-      await q.createEntry(writer.user.id, "50% done", "<p>progress_note</p>", [], at(4));
-      assert.deepEqual(await titles("strong"), []);
-      assert.deepEqual(await titles("amp;"), []);
-      assert.deepEqual(await titles("HELLO WORLD"), ["Formatted"]);
-      assert.deepEqual(await titles("coffee & tea"), ["Ampersand"]);
-      assert.deepEqual(await titles("unbelievable next"), ["Split word"]);
-      assert.deepEqual(await titles("%"), ["50% done"]);
-      assert.deepEqual(await titles("_"), ["50% done"]);
-      assert.deepEqual(await q.getEntries(owner.user.id, { search: "unbelievable" }), []);
-      // Older than everything above, and spread over more than one internal read batch.
-      await db.insert(schema.journalEntries).values(Array.from({ length: 130 }, (_, index) => ({ id: "bulk-" + index, userId: writer.user.id, title: "Bulk " + index, content: index % 5 ? "<p>other</p>" : "<p>needle</p>", createdAt: new Date(Date.UTC(2026, 8, 1, 0, -index)) })));
-      const first = await titles("needle"), second = await titles("needle", 2);
-      assert.equal(first.length, 20); assert.equal(second.length, 6);
-      assert.equal(new Set([...first, ...second]).size, 26);
-      assert.equal(second.at(-1), "Bulk 125");
-      assert.deepEqual(await titles("needle", 3), []);
-    });
     await t.test("saves report the stored version so stale drafts are never restored silently", async () => {
       const created = await q.createEntry(owner.user.id, "Draft check", "<p>first</p>");
       const stored = await q.getEntryWithTags(owner.user.id, created.id); assert.ok(stored);
@@ -158,14 +127,59 @@ test("Jurnalku: account, journal, sharing, and migration regressions", async t =
       assert.equal(reconcileDraft({ ...draft, content: "<p>second</p>", baseUpdatedAt: earlier }, saved), "discard");
       await q.deleteEntry(owner.user.id, created.id);
     });
-    await t.test("plain text keeps words whole and decodes escaped characters once", () => {
-      assert.equal(htmlToText("<h2>A</h2><p>un<strong>brok</strong>en&nbsp;<a href=\"https://example.test\">link</a></p><p>&amp;lt; &lt;b&gt;</p>"), "A unbroken link &lt; <b>");
+    await t.test("a repeated first save never duplicates an entry or takes over another owner's", async () => {
+      const id = crypto.randomUUID();
+      const first = await q.createEntry(owner.user.id, "Once", "<p>one</p>", ["a"], createdAt, id);
+      assert.deepEqual([first.id, first.existed], [id, false]);
+      const again = await q.createEntry(owner.user.id, "Once", "<p>one</p>", ["a"], createdAt, id);
+      assert.equal(again.existed, true); assert.equal(again.updatedAt.getTime(), first.updatedAt.getTime());
+      assert.deepEqual((await q.getEntryWithTags(owner.user.id, id))?.tags.map(tag => tag.name), ["a"]);
+      await assert.rejects(q.createEntry(stranger.user.id, "Mine now", "<p>x</p>", ["b"], undefined, id), { code: "NOT_FOUND" });
+      assert.deepEqual((await q.getEntryWithTags(owner.user.id, id))?.tags.map(tag => tag.name), ["a"]);
+      assert.throws(() => v.validate(v.createEntrySchema, { content: "ok", id: "not-a-uuid" }));
+      await q.deleteEntry(owner.user.id, id);
     });
-    await t.test("date filters respect the 23-hour daylight-saving day", async () => {
-      const { id: inside } = await q.createEntry(owner.user.id, "DST day", "<p>inside</p>", [], new Date("2026-03-09T03:59:00Z"));
-      await q.createEntry(owner.user.id, "Next day", "<p>outside</p>", [], new Date("2026-03-09T04:00:00Z"));
-      const params = v.validate(v.entriesSchema, { date: "2026-03-08T05:00:00Z", dateEnd: "2026-03-09T04:00:00Z" });
-      assert.deepEqual((await q.getEntries(owner.user.id, params)).map(entry => entry.id), [inside]);
+    await t.test("a save based on an older version is refused as a whole", async () => {
+      const { id, updatedAt: base } = await q.createEntry(owner.user.id, "Two devices", "<p>start</p>", ["start"], createdAt);
+      const phone = await q.updateEntry(owner.user.id, id, "Two devices", "<p>phone & tea</p>", ["phone"], createdAt, base);
+      assert.ok(phone.updatedAt > base, "Saves in the same second still get their own version");
+      await assert.rejects(q.updateEntry(owner.user.id, id, "Two devices", "<p>laptop</p>", ["laptop"], createdAt, base), { code: "CONFLICT" });
+      await assert.rejects(q.togglePrivacy(owner.user.id, id, "UNLOCKED", base), { code: "CONFLICT" });
+      const stored = await q.getEntryWithTags(owner.user.id, id);
+      assert.equal(stored?.content, "<p>phone &amp; tea</p>"); assert.equal(stored?.privacyStatus, "LOCKED");
+      assert.deepEqual(stored?.tags.map(tag => tag.name), ["phone"]);
+      // The answer got lost and the browser sends the very same save again.
+      const repeated = await q.updateEntry(owner.user.id, id, "Two devices", "<p>phone & tea</p>", ["phone"], createdAt, base);
+      assert.equal(repeated.updatedAt.getTime(), phone.updatedAt.getTime());
+      const shared = await q.togglePrivacy(owner.user.id, id, "UNLOCKED", phone.updatedAt);
+      await q.updateEntry(owner.user.id, id, undefined, undefined, [], undefined, shared.updatedAt);
+      assert.deepEqual((await q.getEntryWithTags(owner.user.id, id))?.tags, []);
+      await q.deleteEntry(owner.user.id, id);
+      await assert.rejects(q.updateEntry(owner.user.id, id, "Gone"), { code: "NOT_FOUND" });
+      await assert.rejects(q.deleteEntry(owner.user.id, id), { code: "NOT_FOUND" });
+    });
+    await t.test("the book reads every own entry exactly once, by range, page, or id", async () => {
+      const writer = await signup("bookish");
+      // Many entries share a second, so pages must also be stable within one timestamp.
+      await db.insert(schema.journalEntries).values(Array.from({ length: 450 }, (_, index) => ({ id: "book-" + index, userId: writer.user.id, title: null, content: "<p>x<script>bad()</script></p>", createdAt: new Date(Date.UTC(2025, 11, 31, 17, 0, -Math.floor(index / 300))) })));
+      await db.insert(schema.tags).values({ id: "book-tag", entryId: "book-7", name: "seven" });
+      const index = await q.getBookIndex(writer.user.id);
+      assert.equal(index.entries.length, 450);
+      const seen: string[] = []; let cursor: string | null = null, pages = 0;
+      do {
+        const page: Awaited<ReturnType<typeof q.getBookPage>> = await q.getBookPage(writer.user.id, v.validate(v.bookPageSchema, { cursor: cursor ?? undefined }));
+        seen.push(...page.entries.map(entry => entry.id)); cursor = page.next; pages++;
+      } while (cursor);
+      assert.equal(pages, 3); assert.deepEqual(seen, index.entries.map(entry => entry[0])); assert.equal(new Set(seen).size, 450);
+      // New Year in Jakarta starts at 17:00 UTC, so only the first 300 belong to 2026 there.
+      const newYear = v.validate(v.bookPageSchema, { from: "2025-12-31T17:00:00Z" });
+      assert.equal((await q.getBookPage(writer.user.id, newYear)).entries.length, 200);
+      const before = await q.getBookPage(writer.user.id, v.validate(v.bookPageSchema, { from: "2024-12-31T17:00:00Z", to: "2025-12-31T17:00:00Z" }));
+      assert.equal(before.entries.length, 150); assert.equal(before.next, null);
+      const [seven] = (await q.getBookPage(writer.user.id, { ids: ["book-7", entryId] })).entries;
+      assert.deepEqual(seven, { id: "book-7", title: "", content: "<p>x</p>", tags: ["seven"], shared: false, createdAt: Date.UTC(2025, 11, 31, 17), updatedAt: seven.updatedAt });
+      assert.equal((await q.getBookPage(writer.user.id, { ids: [entryId] })).entries.length, 0);
+      for (const input of [{ cursor: "x" }, { from: "yesterday" }, { ids: Array(101).fill("a") }]) assert.throws(() => v.validate(v.bookPageSchema, input));
     });
     const invitation = await f.createInviteToken(owner.user.id, reader.user.email);
     await t.test("email invitations reject wrong accounts, unverified recipients, and owner", async () => {

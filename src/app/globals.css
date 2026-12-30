@@ -1,136 +1,42 @@
 @import "tailwindcss";
-@import "tw-animate-css";
-
-/* Base UI state variants, kept locally so the app does not ship the shadcn CLI. */
-@custom-variant data-open (&:is([data-state="open"], [data-open]:not([data-open="false"])));
-@custom-variant data-closed (&:is([data-state="closed"], [data-closed]:not([data-closed="false"])));
-@custom-variant data-checked (&:is([data-state="checked"], [data-checked]:not([data-checked="false"])));
-@custom-variant data-unchecked (&:is([data-state="unchecked"], [data-unchecked]:not([data-unchecked="false"])));
-@custom-variant data-selected (&[data-selected="true"]);
-@custom-variant data-disabled (&[data-disabled]:not([data-disabled="false"]));
-@custom-variant data-active (&:is([data-state="active"], [data-active]:not([data-active="false"])));
-@custom-variant data-horizontal (&[data-orientation="horizontal"]);
-@custom-variant data-vertical (&[data-orientation="vertical"]);
-@utility no-scrollbar {
-  scrollbar-width: none;
-  &::-webkit-scrollbar { display: none; }
-}
 
 @custom-variant dark (&:is(.dark *));
 
-@theme inline {
-  --font-sans: var(--font-dm-sans), sans-serif;
-  --font-heading: var(--font-dm-sans), sans-serif;
-  --font-mono: monospace;
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--foreground);
-  --color-popover: var(--card);
-  --color-popover-foreground: var(--foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--secondary);
-  --color-accent-foreground: var(--secondary-foreground);
-  --color-destructive: var(--destructive);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--foreground);
-  --color-sidebar-primary: var(--primary);
-  --color-sidebar-primary-foreground: var(--primary-foreground);
-  --color-sidebar-accent: var(--secondary);
-  --color-sidebar-accent-foreground: var(--secondary-foreground);
-  --color-sidebar-border: var(--border);
-  --color-sidebar-ring: var(--ring);
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 10px;
-  --radius-xl: 14px;
-  --radius-2xl: 16px;
-  --radius-3xl: 20px;
-  --radius-4xl: 24px;
-}
-
+/* The colours of the room, shared by the book (book.css) and the pages outside it (front.css). */
 :root {
-  --background: #f7f8f6;
-  --foreground: #252b28;
-  --card: #ffffff;
-  --primary: #345e4c;
-  --primary-foreground: #ffffff;
-  --secondary: #e9eee9;
-  --secondary-foreground: #334d3f;
-  --muted: #eef0ec;
-  --muted-foreground: #636c65;
-  --destructive: #b03c35;
-  --border: #dfe4dd;
-  --input: #d8ded6;
-  --ring: #50785e;
-  --sidebar: #eff2ed;
-  --radius: 0.75rem;
+  --room: #a7b19a;
+  --background: #f2f4ec;
+  --muted: #dfe5d8;
+  --foreground: #1f3329;
+  --muted-foreground: #55655a;
+  --primary: #1f3329;
+  --primary-foreground: #f4f6ee;
+  --destructive: #a83f16;
+  --ring: #1b2b5e;
 }
 
 .dark {
-  --background: #171b18;
-  --foreground: #edf0e9;
-  --card: #202621;
-  --primary: #b4cfb7;
-  --primary-foreground: #1b3525;
-  --secondary: #2e3b30;
-  --secondary-foreground: #d3e1d1;
-  --muted: #292f29;
-  --muted-foreground: #afb7ac;
-  --destructive: #f3988c;
-  --border: #353d34;
-  --input: #434d40;
-  --ring: #a4bd9e;
-  --sidebar: #1c221d;
+  --room: #161d1c;
+  --background: #26332e;
+  --muted: #34443d;
+  --foreground: #eef1e6;
+  --muted-foreground: #b4c1b5;
+  --primary: #f0c677;
+  --primary-foreground: #2a1f0a;
+  --destructive: #ffab80;
+  --ring: #ffe2a8;
 }
 
 @layer base {
-  * { @apply border-border; }
-  body { @apply bg-background text-foreground; font-feature-settings: "ss01" on; }
-  html { @apply font-sans; scroll-padding-top: 5rem; scrollbar-color: var(--muted-foreground) var(--background); scrollbar-width: thin; }
+  html { font-family: var(--font-albert-sans), "Segoe UI", sans-serif; scrollbar-color: var(--muted-foreground) var(--background); scrollbar-width: thin; }
+  body { background: var(--background); color: var(--foreground); }
   button, a, input, textarea { -webkit-tap-highlight-color: transparent; }
   button:not(:disabled), [role="button"]:not([aria-disabled="true"]) { cursor: pointer; }
-  ::selection { background: var(--secondary); color: var(--secondary-foreground); }
+  ::selection { background: #bfd2ea; color: #14235c; }
   input, textarea, [contenteditable] { caret-color: var(--primary); }
-  a { text-underline-offset: 4px; }
-  :focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+  /* Edge adds its own eye icon; hide it where the field already has a button for that */
+  .sandi ::-ms-reveal { display: none; }
+  a { text-underline-offset: .2em; }
+  :focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; border-radius: 6px; }
   h1, h2, h3 { text-wrap: balance; }
-}
-
-@layer components {
-  .surface { @apply rounded-2xl border border-border bg-card; }
-  .privacy-badge { @apply inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-1 text-xs font-medium text-muted-foreground; }
-  .privacy-badge-shared { @apply bg-secondary text-secondary-foreground; }
-  .field-label { @apply mb-2 block text-sm font-medium; }
-  .reading-content { @apply max-w-[70ch] break-words text-base leading-8; overflow-wrap: anywhere; }
-  .reading-content p { margin-bottom: 1.25rem; }
-  .reading-content h1 { @apply mt-8 mb-4 text-2xl font-semibold; }
-  .reading-content h2 { @apply mt-7 mb-3 text-xl font-semibold; }
-  .reading-content ul { @apply mb-5 list-disc pl-6; }
-  .reading-content ol { @apply mb-5 list-decimal pl-6; }
-  .reading-content blockquote { @apply my-6 border-l border-border pl-5 text-muted-foreground italic; }
-  .reading-content a { @apply text-primary underline; }
-  .reading-content pre { @apply overflow-x-auto rounded-lg bg-muted p-4; }
-  .reading-content code { @apply rounded bg-muted px-1 py-0.5 text-sm; }
-}
-
-.theme-violet { --primary: #68459c; --primary-foreground: #fff; --ring: #7455aa; }
-.dark.theme-violet { --primary: #c0a6e8; --primary-foreground: #281c3b; --ring: #c0a6e8; }
-.theme-rose { --primary: #a03e58; --primary-foreground: #fff; --ring: #a8445d; }
-.dark.theme-rose { --primary: #e8a2b5; --primary-foreground: #401723; --ring: #e8a2b5; }
-.theme-blue { --primary: #2d6491; --primary-foreground: #fff; --ring: #346c9e; }
-.dark.theme-blue { --primary: #9dc8e9; --primary-foreground: #173347; --ring: #9dc8e9; }
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-spin, .animate-pulse { animation: none; }
-  [data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"] { animation: none; }
-  button, a, [data-slot="tabs-trigger"] { transition: none; }
 }
